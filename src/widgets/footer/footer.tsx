@@ -125,7 +125,7 @@ export const Footer = () => {
                         </p>
                     </div>
 
-                    <div style={{flex:'1 1 auto'}} className={`d-flex justify-content-center gap-4`}>
+                    <div style={{flex:'1 1 auto'}} className={`d-flex flex-wrap justify-content-center gap-4`}>
                         <FooterNavColumn title="Melodies" links={navLinks.melodies} />
                         <FooterNavColumn title="Access" links={navLinks.access} />
                         <FooterNavColumn title="Contact" links={navLinks.contact} />

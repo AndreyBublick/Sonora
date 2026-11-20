@@ -1,7 +1,6 @@
 "use client";
 import type {CarouselSectionProps} from "./carousel-section.props";
-import {MediaCarousel,SectionTitle} from "@/src/shared/ui";
-import {useMediaQuery} from "@/src/shared/lib";
+import {MediaCarousel, SectionTitle} from "@/src/shared/ui";
 import {MediaCardSkeleton} from "@/src/shared/ui/media-card";
 import {useMemo} from "react";
 
@@ -16,8 +15,6 @@ export const CarouselSection = <T,>({
     schema={media:true,title:true, meta:2}
                                     }: CarouselSectionProps<T>) => {
 
-    const isMobile = useMediaQuery({maxWidth:992})
-
     const skeletonItems = useMemo(
         () => Array.from({ length: 9 }, () => ({})) as T[],
         [],
@@ -28,9 +25,11 @@ export const CarouselSection = <T,>({
     }
 
     return (
-        <section style={{
-            marginBottom: isMobile ? 26 : mb
-        }}>
+        <section
+            style={{
+                marginBottom: `clamp(8px, 3.8vw, ${mb}px)`,
+            }}
+        >
             <SectionTitle className={`mb-3`} style={{lineHeight:1.375}}>
                 {title}
                 {type && (<SectionTitle.Label>{type}</SectionTitle.Label>)}

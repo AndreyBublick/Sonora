@@ -16,11 +16,12 @@ export const PricingCard = ({
     return (
         <article
             className={clsx(
-                "d-flex flex-column h-100 p-4 rounded-3 position-relative",
+                "d-flex flex-column h-100 rounded-3 position-relative",
                 isPrimary && styles["gradient-outline-primary"],
                 className
             )}
             style={{
+                padding: 'clamp(16px, 2.5vw, 24px)',
                 minHeight: 484,
                 backgroundColor: isPrimary ? "transparent" : "var(--gray-800)",
                 backgroundImage: isPrimary
