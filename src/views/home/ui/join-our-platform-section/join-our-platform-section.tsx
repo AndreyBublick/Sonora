@@ -8,23 +8,30 @@ import {SectionTitle} from "@/src/shared/ui";
 import Back from "@assets/images/footer/placeholder-back.png";
 import Front from "@assets/images/footer/placeholder-front.png";
 import Image from "next/image";
+import {useMediaQuery} from "@/src/shared/lib";
+import {useSidebarState} from "@/src/shared/model";
 
 
 
 export const JoinOurPlatformSection = ({}: JoinOurPlatformSectionProps) => {
 
     const {isAuth} = useAuth()
+    const isMobile = useMediaQuery({maxWidth:991})
+    const isTablet = useMediaQuery({maxWidth:1550})
 
-    if(isAuth){
+    const { isOpen } = useSidebarState();
+
+
+    if(isAuth || isMobile){
         return <></>
     }
 
     return (
-        <section className="py-5 position-relative" style={{ minHeight: "640px" }}>
+        <section className="py-5 position-relative" style={{ minHeight: isTablet ? 580 : 620 }}>
             <div className="container px-0">
                 <div className="row g-5 align-items-center justify-content-between">
 
-                    <div className="col-12 col-lg-6 mt-0" style={{maxWidth:'40%'}}>
+                    <div className="col-12 col-lg-6 mt-0 pe-0" style={{maxWidth: isOpen ? '40%' : '60%'}}>
                         <SectionTitle  className="mb-3 p-0 fs-1">
                             Join Our Platform
                         </SectionTitle>
@@ -35,7 +42,7 @@ export const JoinOurPlatformSection = ({}: JoinOurPlatformSectionProps) => {
                         </p>
                     </div>
 
-                    <div className="col-12 col-lg-6 mt-0" style={{width:524}}>
+                    <div className="col-12 col-lg-7 mt-0" style={{maxWidth:524}}>
                         <div
                             className="py-3 px-4 rounded-3"
                             style={{ backgroundColor: "var(--gray-700)" }}
