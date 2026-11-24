@@ -7,6 +7,7 @@ import {AvatarChip} from "./avatar-chip";
 import {useAuth} from "@/src/entities/session";
 import styles from "./header.module.scss";
 import {useHeader} from "../header/lib";
+import {useMediaQuery} from "@/src/shared/lib";
 
 const links = [
     { title: "About Us", href: "/about_us" },
@@ -17,11 +18,13 @@ const links = [
 export const Header = ({ className = "", variant = "default", leftSlot, style={} }: HeaderProps) => {
     const { isAuth } = useAuth();
     const {isScrolled} = useHeader()
+    const isMobile = useMediaQuery({maxWidth:991});
+
 
     const contentHeader =
         variant === "default" ? (
             <>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ flex: 1}}>
                     {leftSlot}
                 </div>
 
@@ -43,11 +46,7 @@ export const Header = ({ className = "", variant = "default", leftSlot, style={}
                     {isAuth ? (
                         <AvatarChip />
                     ) : (
-                        <UiButton
-                            href={"/authorization"}
-                            as={"link"}
-                            className="py-2 px-4 flex-shrink-0 text-nowrap"
-                        >
+                        <UiButton href="/authorization" as="link" className={`py-2 px-4 ${isMobile ? 'text-truncate' : 'text-nowrap'} `}>
                             Sign Up & Login
                         </UiButton>
                     )}
