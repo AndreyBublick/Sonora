@@ -40,9 +40,11 @@ export const PricingCard = ({
 
             <ul className="list-unstyled d-flex flex-column gap-3 pb-4">
                 {pricing.features.map((feature, idx) => (
-                    <li key={idx} className="d-flex align-items-center gap-3" style={{color:'var(--gray-200)'}}>
-                        <CheckCircledIcon width={20} height={20} />
-                        <span>
+                    <li key={idx} className="d-flex align-items-start gap-3" style={{color:'var(--gray-200)'}}>
+
+                        <CheckCircledIcon className="flex-shrink-0" width={20} height={20}  style={{ marginTop: 3 }}/>
+
+                        <span className={''} style={{lineHeight:'24px'}}>
                             {feature.label}
                         </span>
                     </li>
