@@ -15,7 +15,7 @@ const links = [
     { title: "Premium", href: "/premium" },
 ];
 
-export const Header = ({ className = "", variant = "default", leftSlot, style={} }: HeaderProps) => {
+export const Header = ({ className = "", variant = "default", leftSlot, style={}, rightSlot }: HeaderProps) => {
     const { isAuth } = useAuth();
     const {isScrolled} = useHeader()
     const isMobile = useMediaQuery({maxWidth:991});
@@ -43,6 +43,9 @@ export const Header = ({ className = "", variant = "default", leftSlot, style={}
                             </li>
                         ))}
                     </ul>
+                    {rightSlot && <div className={`flex-shrink-0`}>
+                        {rightSlot}
+                    </div>}
                     {isAuth ? (
                         <AvatarChip />
                     ) : (
