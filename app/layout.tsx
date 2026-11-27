@@ -5,6 +5,7 @@ import {ReactNode} from "react";
 import {QueryProvider, RightRailProvider, RouterProvider} from "@/src/app/providers";
 import {Toaster} from "sonner";
 import {Footer} from "@/src/widgets";
+import {ClientOnlyBoundary} from "@/src/shared/ui";
 
 export const metadata: Metadata = {
     title: "Sonora",
@@ -14,7 +15,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
         <html lang="en" data-bs-theme="dark">
-        <body style={{ minHeight: "100dvh", overflowX:"hidden" }}>
+        <body style={{ minHeight: "100dvh", overflowX:"hidden"}}>
+        <ClientOnlyBoundary>
+
         <QueryProvider>
             <RouterProvider>
                 <RightRailProvider>
@@ -29,7 +32,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             theme="dark"
             style={{}}
             offset={{ top: '100px', right: '16px' }}
-        />        </body>
+        />
+        </ClientOnlyBoundary>
+        </body>
         </html>
     );
 }
