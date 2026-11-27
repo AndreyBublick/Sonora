@@ -5,6 +5,7 @@ import styles from './right-rail.module.scss';
 import {useSidebarState} from "@/src/shared/model";
 import {useRightRailTarget} from "@/src/shared/contexts";
 import {clsx} from "clsx";
+import {useMediaQuery} from "@/src/shared/lib";
 
 export const RightRail = ({
                               className = '',
@@ -13,8 +14,14 @@ export const RightRail = ({
                           }: RightRailProps) => {
     const { isOpen, toggle } = useSidebarState();
     const { setNode } = useRightRailTarget();
+    const isTablet = useMediaQuery({maxWidth:1550})
+
+    if(isTablet){
+        return <></>
+    }
 
     return (
+
         <aside
             className={`${styles['rail']} ${isOpen ? styles['rail-expanded'] : styles['rail-collapsed']} ${className}`}
 

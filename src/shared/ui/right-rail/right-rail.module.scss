@@ -46,6 +46,8 @@
 }
 
 .content {
+    transition: inherit;
+
     flex: 1;
     padding: 4px 24px 24px;
     overflow-x: hidden;
