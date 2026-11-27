@@ -3,16 +3,20 @@ import {Header, MobileSidebar} from "@/src/widgets";
 import {useMediaQuery} from "@/src/shared/lib";
 import {SearchInput, SearchScopeConfig} from "@/src/features/search";
 import {SidebarProvider} from "@/src/app/providers";
-import {PageWrapper} from "@/src/shared/ui";
+import {PageWrapper, UiButton} from "@/src/shared/ui";
+import {ReaderIcon} from "@radix-ui/react-icons";
 
 
 export const SidebarLayout = ({children, rightRail}: SidebarLayoutProps) => {
-    const isTablet = useMediaQuery({maxWidth:1199})
-    const isMobile = useMediaQuery({maxWidth:992})
+    const isTablet = useMediaQuery({maxWidth:1550})
+    const isMobile = useMediaQuery({maxWidth:991})
+    const isSmallMobile = useMediaQuery({maxWidth:429})
 
-    const paddingTop = isMobile ? 10 : 64;
-    const paddingLeft = isMobile ? 8 : isTablet ? 40 : 26;
-    const paddingRight = isMobile ? 8 : isTablet ? 40 : 64;
+    const paddingTop = isMobile ? 16 : 64;
+    const paddingLeft = isSmallMobile ? 8 : isMobile ? 24 : isTablet ? 20 : 26;
+    const paddingRight = isSmallMobile ? 8 : isMobile ? 24 : isTablet ? 20 : 64;
+
+    const paddingCalculated = isMobile ? 0 : 25
 
     const config: SearchScopeConfig = {
         scope: "songs",
@@ -21,19 +25,23 @@ export const SidebarLayout = ({children, rightRail}: SidebarLayoutProps) => {
         fetch: (q, s) => Promise.resolve([]) /*getSearchArtists(q, s)*/,
     };
 
-    const leftSlot = <div style={{maxWidth: 430}} className={`d-flex align-items-center`}>
+    const leftSlot = <div style={{ maxWidth: 430, width: '100%', minWidth: 0 }} className="d-flex align-items-center">
         <MobileSidebar />
         <SearchInput config={config} />
     </div>
 
+    const rightSlot = <UiButton variant={'text'}>
+        <ReaderIcon width={30} height={30} />
+    </UiButton>
+
     return (
-            <div className={'d-flex'} style={{
+            <div className={'d-flex overflow-hidden'} style={{
                 minHeight:'inherit'
             }}>
                 <SidebarProvider />
-                <div className={`flex-grow-1 min-w-0`} style={{paddingTop}}>
+                <div className={`flex-grow-1`} style={{paddingTop, minWidth: 0}}>
 
-                    <Header style={{paddingLeft:paddingLeft+(isMobile ? 12 : 25 ), paddingRight:paddingRight+(isMobile ? 12 : 25 )}} leftSlot={leftSlot} />
+                    <Header style={{paddingLeft:paddingLeft+paddingCalculated, paddingRight:paddingRight+paddingCalculated}} leftSlot={leftSlot} rightSlot={rightSlot} />
                     <PageWrapper className="" style={{paddingLeft, paddingRight}}>
                         {children}
                     </PageWrapper>
