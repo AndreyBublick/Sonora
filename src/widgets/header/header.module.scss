@@ -40,10 +40,15 @@
 
   @media (min-width: 1200px) {
     width: 100%;
-    max-width: 35.5vw;
+    max-width: 38vw;
   }
 
-  @media (min-width: 1500px) {
+  @media (min-width: 1270px) {
+    width: 100%;
+    max-width: 36vw;
+  }
+
+  @media (min-width: 1551px) {
     max-width: 27.5vw;
   }
 }

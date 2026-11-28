@@ -19,12 +19,13 @@ export const Header = ({ className = "", variant = "default", leftSlot, style={}
     const { isAuth } = useAuth();
     const {isScrolled} = useHeader()
     const isMobile = useMediaQuery({maxWidth:991});
+    const isSmallMobile = useMediaQuery({maxWidth:429})
 
 
     const contentHeader =
         variant === "default" ? (
             <>
-                <div style={{ flex: 1}}>
+                <div style={{ flex: 1, ...(isMobile ? {} : {minWidth: 0}) }}>
                     {leftSlot}
                 </div>
 
@@ -49,7 +50,7 @@ export const Header = ({ className = "", variant = "default", leftSlot, style={}
                     {isAuth ? (
                         <AvatarChip />
                     ) : (
-                        <UiButton href="/authorization" as="link" className={`py-2 px-4 ${isMobile ? 'text-truncate' : 'text-nowrap'} `}>
+                        <UiButton href="/authorization" as="link" className={`py-2 ${isMobile ? `${isSmallMobile ? 'px-2' : 'px-3'}  text-truncate` : 'px-4 text-nowrap'} `}>
                             Sign Up & Login
                         </UiButton>
                     )}
