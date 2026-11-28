@@ -1,10 +1,10 @@
 'use client';
 
-import { ReactNode } from 'react';
+import {ReactNode} from 'react';
 import * as Portal from '@radix-ui/react-portal';
-import { useRightRailTargetOptional } from "@/src/shared/contexts";
+import {useRightRailTargetOptional} from '../../model/right-rail-context';
 
-export const RightRailSlot = ({ children }: { children: ReactNode }) => {
+export const RightRailSlot = ({children}: {children: ReactNode}) => {
     const ctx = useRightRailTargetOptional();
 
     if (!ctx || !ctx.node) {

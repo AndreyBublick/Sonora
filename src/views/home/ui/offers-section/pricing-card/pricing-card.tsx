@@ -16,11 +16,12 @@ export const PricingCard = ({
     return (
         <article
             className={clsx(
-                "d-flex flex-column h-100 p-4 rounded-3 position-relative",
+                "d-flex flex-column h-100 rounded-3 position-relative",
                 isPrimary && styles["gradient-outline-primary"],
                 className
             )}
             style={{
+                padding: 'clamp(16px, 2.5vw, 24px)',
                 minHeight: 484,
                 backgroundColor: isPrimary ? "transparent" : "var(--gray-800)",
                 backgroundImage: isPrimary
@@ -39,9 +40,11 @@ export const PricingCard = ({
 
             <ul className="list-unstyled d-flex flex-column gap-3 pb-4">
                 {pricing.features.map((feature, idx) => (
-                    <li key={idx} className="d-flex align-items-center gap-3" style={{color:'var(--gray-200)'}}>
-                        <CheckCircledIcon width={20} height={20} />
-                        <span>
+                    <li key={idx} className="d-flex align-items-start gap-3" style={{color:'var(--gray-200)'}}>
+
+                        <CheckCircledIcon className="flex-shrink-0" width={20} height={20}  style={{ marginTop: 3 }}/>
+
+                        <span className={''} style={{lineHeight:'24px'}}>
                             {feature.label}
                         </span>
                     </li>

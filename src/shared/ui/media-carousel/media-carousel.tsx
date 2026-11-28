@@ -8,6 +8,9 @@ import {useEffect, useState} from "react";
 export const MediaCarousel = <T,>({
                                       items,
                                       renderItem,
+                                      isShowArrow=true,
+                                      widthItem,
+    isMobile=false
                                   }: MediaCarouselProps<T>) => {
     const [isDragging,setIsDragging] = useState(false)
     const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -33,14 +36,14 @@ export const MediaCarousel = <T,>({
     return (
         <div className={`gap-3 d-grid align-items-center`}
             style={{
-                gridTemplateColumns: "40px minmax(0, 1fr) 40px",
+                gridTemplateColumns: (isMobile || !isShowArrow) ? "minmax(0, 1fr)" :  "40px minmax(0, 1fr) 40px",
             }}
         >
-            <ScrollArrow
+            {isShowArrow && <ScrollArrow
                 disabled={!canScrollPrev}
                 direction="left"
                 onClick={() => emblaApi?.scrollPrev()}
-            />
+            /> }
 
             <div onMouseLeave={() => setIsDragging(false)} onMouseUp={()=> setIsDragging(false)} onMouseDown={() => setIsDragging(true)} style={{ overflow: "hidden", minWidth: 0 }} ref={emblaRef}>
                 <div
@@ -59,7 +62,7 @@ export const MediaCarousel = <T,>({
                                 cursor: isDragging ? 'grabbing' : 'grab',
                                 flex: "0 0 auto",
                                 minWidth: 0,
-                                width: 180
+                                width: widthItem
                         }}
                         >
                             {renderItem(item)}
@@ -68,11 +71,11 @@ export const MediaCarousel = <T,>({
                 </div>
             </div>
 
-            <ScrollArrow
+            {isShowArrow && <ScrollArrow
                 disabled={!canScrollNext}
                 direction="right"
                 onClick={() => emblaApi?.scrollNext()}
-            />
+            />}
         </div>
     );
 };

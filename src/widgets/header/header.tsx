@@ -7,6 +7,7 @@ import {AvatarChip} from "./avatar-chip";
 import {useAuth} from "@/src/entities/session";
 import styles from "./header.module.scss";
 import {useHeader} from "../header/lib";
+import {useMediaQuery} from "@/src/shared/lib";
 
 const links = [
     { title: "About Us", href: "/about_us" },
@@ -14,14 +15,17 @@ const links = [
     { title: "Premium", href: "/premium" },
 ];
 
-export const Header = ({ className = "", variant = "default", leftSlot, style={} }: HeaderProps) => {
+export const Header = ({ className = "", variant = "default", leftSlot, style={}, rightSlot }: HeaderProps) => {
     const { isAuth } = useAuth();
     const {isScrolled} = useHeader()
+    const isMobile = useMediaQuery({maxWidth:991});
+    const isSmallMobile = useMediaQuery({maxWidth:429})
+
 
     const contentHeader =
         variant === "default" ? (
             <>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ flex: 1, ...(isMobile ? {} : {minWidth: 0}) }}>
                     {leftSlot}
                 </div>
 
@@ -40,14 +44,13 @@ export const Header = ({ className = "", variant = "default", leftSlot, style={}
                             </li>
                         ))}
                     </ul>
+                    {rightSlot && <div className={`flex-shrink-0`}>
+                        {rightSlot}
+                    </div>}
                     {isAuth ? (
                         <AvatarChip />
                     ) : (
-                        <UiButton
-                            href={"/authorization"}
-                            as={"link"}
-                            className="py-2 px-4 flex-shrink-0 text-nowrap"
-                        >
+                        <UiButton href="/authorization" as="link" className={`py-2 ${isMobile ? `${isSmallMobile ? 'px-2' : 'px-3'}  text-truncate` : 'px-4 text-nowrap'} `}>
                             Sign Up & Login
                         </UiButton>
                     )}

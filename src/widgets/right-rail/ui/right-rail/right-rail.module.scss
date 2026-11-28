@@ -18,18 +18,6 @@
     border-left: none;
 }
 
-.toggle-btn {
-    color: var(--gray-200);
-    background-color: transparent;
-    cursor: pointer;
-    padding: 0;
-    transition: color 0.2s ease;
-
-    &:hover {
-        color: var(--gray-300);
-    }
-}
-
 .action-wrapper{
     display: flex;
     margin: 24px;
@@ -42,10 +30,13 @@
 
 .rail-collapsed > .action-wrapper{
     margin-left: -40px;
+    width: 24px;
 
 }
 
 .content {
+    transition: inherit;
+
     flex: 1;
     padding: 4px 24px 24px;
     overflow-x: hidden;

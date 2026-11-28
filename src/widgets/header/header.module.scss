@@ -35,17 +35,25 @@
 }
 
 .nav-wrapper {
+  flex: 0 1 auto;
+  min-width: 0;
+
   @media (min-width: 1200px) {
     width: 100%;
-    max-width: 35.5vw;
+    max-width: 38vw;
   }
 
-  @media (min-width: 1500px) {
+  @media (min-width: 1270px) {
+    width: 100%;
+    max-width: 36vw;
+  }
+
+  @media (min-width: 1551px) {
     max-width: 27.5vw;
   }
 }
 
-@media (max-width: 992px) {
+@media (max-width: 991px) {
   .header::before {
     -webkit-backdrop-filter: blur(16px) saturate(150%);
     backdrop-filter: blur(16px) saturate(150%);

@@ -15,9 +15,9 @@ export const MobileSidebar = ({}: MobileSidebarProps) => {
     return (
         <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger asChild>
-                <UiButton variant={'outline-primary'} asChild
+                <UiButton variant={'outline-primary'}
                           type="button"
-                          className={`btn btn-link flex-shrink-0 d-lg-none me-3 my-2 z-3`}
+                          className={`btn btn-link flex-shrink-0 d-lg-none me-3 z-3`}
                           aria-label="Открыть меню"
                 >
                     <TextAlignJustifyIcon width={42} height={38}/>

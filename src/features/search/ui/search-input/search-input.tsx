@@ -5,12 +5,18 @@ import {MagnifyingGlassIcon} from "@radix-ui/react-icons";
 import {useMediaQuery} from "@/src/shared/lib";
 
 export const SearchInput = ({config, delay}: SearchInputProps) => {
-    const isMobile = useMediaQuery({maxWidth:992})
+    const isMobile = useMediaQuery({maxWidth:991})
+    const isTablet = useMediaQuery({maxWidth:1040})
     const {results, query, setQuery, loading} = useSearch(config, delay)
+
+    const icon = <UiInput.Icon style={{color:  'var(--gray-100)', opacity: isMobile ? 1 : 0.6, width: '30px',
+        height: '30px',}}>
+        <MagnifyingGlassIcon />
+    </UiInput.Icon>
+    if(isMobile) return <>{icon}</>;
+
     return (
-        <UiInput className={isMobile ? `p-0 pe-1` : ``} value={query} onChange={(e)=>setQuery(e.currentTarget.value)} placeholder={'Search For Musics, Artists, ...'} variant={'search'} iconStart={<UiInput.Icon style={{color:'var(--gray-100)', opacity:0.6}}>
-           <MagnifyingGlassIcon />
-        </UiInput.Icon> } />
+        <UiInput className={isMobile ? `pe-1` : ``} value={query} onChange={(e)=>setQuery(e.currentTarget.value)} placeholder={`Search For Musics${isTablet ? '' : ', Artists,'} ...`} variant={'search'} iconStart={ icon } />
     );
 
 };

@@ -1,5 +1,9 @@
 
-.trending-songs-table {}
+.trending-songs-table {
+  width: 100%;
+  table-layout: fixed;
+
+}
 
 .trending-songs-table tbody > tr > td:not(:first-child) {
   background: var(--gray-800);

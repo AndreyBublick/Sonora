@@ -1,8 +1,9 @@
 "use client";
-import React from "react";
-import {SectionTitle} from "@/src/shared/ui";
+import React, {useMemo} from "react";
+import {MediaCarousel, SectionTitle} from "@/src/shared/ui";
 import {PricingCard ,Pricing} from "./pricing-card";
 import {toast} from "sonner";
+import {useMediaQuery} from "@/src/shared/lib";
 
 
 const offers: Pricing[] = [
@@ -52,21 +53,46 @@ export const OffersSection = () => {
         toast.success(`got ${planId} successful`)
     };
 
+    const isMobile = useMediaQuery({maxWidth:991})
+    const isSmallWidthItem = useMediaQuery({maxWidth:800})
+    const items = useMemo(() => {
+
+        const [f,s,t] = offers;
+
+        return isMobile ? [s,f,t] : offers
+    },[isMobile])
+
     return (
-        <section className={``} style={{marginBottom:64}}>
-            <div className="container px-0">
-                <SectionTitle className="text-center mb-4">
+        <section className={``} style={{
+        marginBottom: 'clamp(24px, 11.1625vw, 64px)',
+        paddingLeft:isMobile ? 0 : 'clamp(0px,2vw,24px)'
+        }}>
+            <div className={`px-0`}>
+                <SectionTitle className={`text-center p-0 pb-1 ${isMobile ? 'mb-3' : 'mb-4'} `}>
                     Our
                     <SectionTitle.Label>
                         Premium
                     </SectionTitle.Label>{" "}
                     Offers
                 </SectionTitle>
+                <MediaCarousel
+                    isShowArrow={false}
+                    widthItem={isMobile ? 'clamp(45%, calc(45% + 285px - 30.3vw), 85%)' : 'calc(33% - 8px)'}
+                    items={items} renderItem={ (pricing)=>{
+                    return <div className="h-100" key={pricing.id}>
+                        <PricingCard
+                            className={''}
+                            pricing={pricing}
+                            isPrimary={pricing.primary}
+                            onPurchase={onPurchaseHandler}
+                        />
+                    </div>
+                } } />
 
-                <div  style={{
+                {/*<div style={{
                 }} className="row g-4 justify-content-center">
                     {offers.map((pricing) => (
-                        <div className="col-12 col-md-6 col-lg-4" key={pricing.id}>
+                        <div className="col-12 col-md-6 col-xl-4" key={pricing.id}>
                             <PricingCard
                                 pricing={pricing}
                                 isPrimary={pricing.primary}
@@ -74,7 +100,7 @@ export const OffersSection = () => {
                             />
                         </div>
                     ))}
-                </div>
+                </div>*/}
             </div>
         </section>
     );
