@@ -25,10 +25,12 @@ const write = (open: boolean) => {
 };
 
 const toggle = () => write(!getSnapshot());
+const open = () => write(true);
 const close = () => write(false);
 
 export const useSidebarState = () => ({
     isOpen: useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot),
     toggle,
+    open,
     close,
 });

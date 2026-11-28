@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./bootstrap-utils.scss";
 import "./globals.scss";
 import {ReactNode} from "react";
-import {QueryProvider, RightRailProvider, RouterProvider} from "@/src/app/providers";
+import {QueryProvider, RouterProvider} from "@/src/app/providers";
 import {Toaster} from "sonner";
-import {Footer} from "@/src/widgets";
+import {Footer, RightRailProvider} from "@/src/widgets";
 import {ClientOnlyBoundary} from "@/src/shared/ui";
 
 export const metadata: Metadata = {

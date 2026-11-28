@@ -1,7 +1,7 @@
 'use client';
 
 import {useState, ReactNode, useMemo} from 'react';
-import {RightRailContext} from "@/src/shared/contexts";
+import {RightRailContext} from './right-rail-context';
 
 export const RightRailProvider = ({ children }: { children: ReactNode }) => {
     const [node, setNode] = useState<HTMLDivElement | null>(null);

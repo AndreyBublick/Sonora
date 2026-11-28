@@ -1,10 +1,13 @@
 import type {AuthorSectionProps} from "./author-section.props";
 import {AuthorCard} from "@/src/entities/author";
 import {UiButton, SectionTitle} from "@/src/shared/ui";
+import {useMediaQuery} from "@/src/shared/lib";
 
 export const AuthorSection = ({title, authors}: AuthorSectionProps) => {
 
-    const emptyVertical = 20
+    const isSmallMobile = useMediaQuery({maxWidth:429})
+
+    const emptyVertical = isSmallMobile ? 15 : 20
 
     return (
         <div className="rounded-3 px-3" style={{
@@ -25,11 +28,11 @@ export const AuthorSection = ({title, authors}: AuthorSectionProps) => {
                     View all
                 </UiButton>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: '24px', rowGap: emptyVertical }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: isSmallMobile ? 12 :  24, rowGap: emptyVertical }}>
                 {authors.map((author) => (
                     <div
                         key={author.id}
-                        style={{ flex: '0 0 calc(50% - 12px)' }}
+                        style={{ flex: `0 0 calc(50% - ${isSmallMobile ? 6 : 12}px)`, minWidth: 0 }}
                     >
                         <AuthorCard {...author} />
                     </div>

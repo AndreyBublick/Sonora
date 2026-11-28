@@ -1,16 +1,18 @@
 import type {SidebarLayoutProps} from "./sidebar-layout.props";
-import {Header, MobileSidebar} from "@/src/widgets";
+import {Header, MobileSidebar, RightRail} from "@/src/widgets";
 import {useMediaQuery} from "@/src/shared/lib";
 import {SearchInput, SearchScopeConfig} from "@/src/features/search";
 import {SidebarProvider} from "@/src/app/providers";
 import {PageWrapper, UiButton} from "@/src/shared/ui";
 import {ReaderIcon} from "@radix-ui/react-icons";
+import {useSidebarState} from "@/src/shared/model";
 
 
-export const SidebarLayout = ({children, rightRail}: SidebarLayoutProps) => {
+export const SidebarLayout = ({children}: SidebarLayoutProps) => {
     const isTablet = useMediaQuery({maxWidth:1550})
     const isMobile = useMediaQuery({maxWidth:991})
     const isSmallMobile = useMediaQuery({maxWidth:429})
+    const { toggle } = useSidebarState();
 
     const paddingTop = isMobile ? 16 : 64;
     const paddingLeft = isSmallMobile ? 8 : isMobile ? 24 : isTablet ? 20 : 26;
@@ -30,9 +32,9 @@ export const SidebarLayout = ({children, rightRail}: SidebarLayoutProps) => {
         <SearchInput config={config} />
     </div>
 
-    const rightSlot = <UiButton variant={'text'}>
+    const rightSlot = isTablet ?  <UiButton onClick={toggle} variant={'text'}>
         <ReaderIcon width={30} height={30} />
-    </UiButton>
+    </UiButton> : null
 
     return (
             <div className={'d-flex overflow-hidden'} style={{
@@ -46,7 +48,7 @@ export const SidebarLayout = ({children, rightRail}: SidebarLayoutProps) => {
                         {children}
                     </PageWrapper>
                 </div>
-                {rightRail}
+                <RightRail />
             </div>
     );
 
