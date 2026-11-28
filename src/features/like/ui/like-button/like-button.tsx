@@ -6,6 +6,7 @@ import { useLikeTrack } from "@/src/features/like/model";
 import type { LikeButtonProps } from "./like-button.props";
 import styles from "./like-button.module.scss";
 import { UiButton } from "@/src/shared/ui";
+import {useMediaQuery} from "@/src/shared/lib";
 
 export const LikeButton = ({
                                trackId,

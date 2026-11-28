@@ -12,10 +12,12 @@ import {useTrendingSongsSection} from "./lib/use-trending-songs-section";
 
 export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
 
-    const isMobile = useMediaQuery({maxWidth:992});
+    const isSmallMobile = useMediaQuery({maxWidth:429});
+    const isMobile = useMediaQuery({maxWidth:991});
+    const isTablet = useMediaQuery({maxWidth:1150});
     const {isLoading, items, overElementId, onLeaveHandler, onEnterHandler} = useTrendingSongsSection()
 
-    const title = <SectionTitle style={{marginLeft: isMobile ? '-50px': 0}}>
+    const title = <SectionTitle style={{/*...(isTablet ? {paddingTop:0, paddingBottom:0, lineHeight:0,} : {}),  marginLeft: isMobile ? '-45px' : isTablet ? '-50px' : 0*/}}>
         Trending
         <SectionTitle.Label>
             Songs
@@ -26,7 +28,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
         <section className={`px-0`} style={{marginBottom:64}}>
 
             {/* Header */}
-            {!isMobile && title}
+            { title}
 
             {/* Table */}
             <div style={{overflowY: "clip", marginBottom:10, marginTop: isMobile ? '-20px' : '-30px'}} className={`w-100 overflow-x-auto custom-y-scroll`}>
@@ -37,7 +39,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                 onRowEnter={onEnterHandler}
                 items={items}
                 style={{
-                    minWidth: "860px",
+                    // minWidth: "860px",
                     borderCollapse: 'separate',
                     borderSpacing: '0 16px',
                     marginBottom: -8,
@@ -47,19 +49,25 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                 columns={[
                     {
                        header: "",
-                       style:{paddingRight:20},
+                       style:{
+                           width: isSmallMobile ? 28 : 38,
+                           paddingRight: isTablet ? 10 : 20},
                         render: (_, index?: number) => {
-                            return <span className="fs-4 fw-semibold">{`#${index}`}</span>
+                            return <span className={`${isSmallMobile ? 'fs-6' : 'fs-4'}  fw-semibold`}>{`#${index}`}</span>
                         }
                     },
                     {
-                        header: isMobile ? title : "",
+                        header: /*isMobile ? title : */"",
+                        style: {
+                            minWidth: 0,
+                            overflow: 'hidden',
+                        },
                         render: (track) => {
                             const cover = track.image?.url
                             const src = track.url
 
                             return <div className={`d-flex gap-3 align-items-center`}>
-                                <div style={{ width: 58, height: 58, borderRadius:5, transform: "scale(1.035)",}}
+                                <div style={{ flexShrink: 0, width: isSmallMobile ? 45 : 58, height: isSmallMobile ? 45 : 58, borderRadius:5, transform: "scale(1.035)",}}
                                      className={`overflow-hidden position-relative`}>
 
                                   <MediaElement isHovered={overElementId === track.id} sizePlayElement={35} type={'audio'} cover={cover} src={src} backgroundColor={'var(--gray-500)'} className={''} style={{
@@ -67,16 +75,31 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                                   }} />
                                 </div>
 
-                                <div className={`d-flex flex-column gap-1`}>
-                                    <h3 title={track.title} className={'fs-5 fw-semibold'} style={{whiteSpace: "nowrap",
-                                        overflow: "hidden",
-                                        textOverflow: "ellipsis",
-                                        maxWidth: 180
-                                    }}>
+                                <div
+                                    className="d-flex flex-column gap-1"
+                                    style={{
+                                        flex: '1 1 0%',
+                                        minWidth: 0,
+                                    }}
+                                >
+                                    <h3
+                                        title={track.title}
+                                        className="text-truncate fw-semibold mb-0"
+                                        style={{ minWidth: 0, fontSize: isSmallMobile ? 16 : 20, }}
+                                    >
                                         {track.title}
                                     </h3>
+
                                     {track.creator?.name && (
-                                        <div style={{ whiteSpace: "nowrap", fontSize:12, opacity:0.85 }} className={`fw-light`}>
+                                        <div
+                                            title={track.creator.name}
+                                            className="text-truncate fw-light"
+                                            style={{
+                                                fontSize: 12,
+                                                opacity: 0.85,
+                                                minWidth: 0,
+                                            }}
+                                        >
                                             {track.creator.name}
                                         </div>
                                     )}
@@ -87,11 +110,11 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                         }
 
                     },
-                    {
+                   /* {
                         header: "Release Date",
                         className: "text-center",
                         style:{padding:'0 68px', whiteSpace: "nowrap",},
-                        render: (track) =>
+                        render: (track) => isTablet ? <></> :
                             track.publishedAt
                                 ? new Date(track.publishedAt).toLocaleDateString("en-US", {
                                     month: "short",
@@ -104,24 +127,34 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                         header: "Album",
                         className: "text-center w-100",
                         style:{paddingRight:44},
-                        render: (track) => (<div  style={{margin:'0 auto', overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth:'500px'}}>
+                        render: (track) => isTablet ? <></> : (<div  style={{margin:'0 auto', overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth:'500px'}}>
                             {track.originalName}
                         </div>),
-                    },
+                    },*/
+
+
                     {
                         header: "Time",
-
+                        style:{
+                            width: isMobile ? 95 : 120,
+                            whiteSpace: 'nowrap',
+                        },
+// classNameTh:'d-flex justify-content-center align-items-end',
                         render: (track) => {
                             const m = Math.floor(track.duration / 60);
                             const s = Math.floor(track.duration % 60);
-                            return <div className={`d-flex align-items-center gap-3`} style={{paddingRight:32}} >
+                            return <div className={`d-flex align-items-center justify-content-end ${isSmallMobile ? 'gap-2' : 'gap-3'} `} style={{
+                                paddingLeft:isMobile ? 10 : 0,
+                                paddingRight:isMobile? 10 : isTablet ? 20 : 32}} >
                                     <LikeButton
                                         trackId={track.id}
                                         liked={!!track.currentUserReaction}
                                         likesCount={track.likesCount}
-                                        size="md"
+                                        size={isSmallMobile ? 'sm' : "md"}
                                     />
-                            <span className={`d-inline-flex`}>
+                            <span className={`d-inline-flex`} style={{
+                                fontSize: isSmallMobile ? 12 : '',
+                            }}>
                                { `${m}:${s.toString().padStart(2, "0")}`}
                             </span>
                             </div>
