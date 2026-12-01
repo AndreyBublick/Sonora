@@ -8,6 +8,7 @@ import {useAuth} from "@/src/entities/session";
 import styles from "./header.module.scss";
 import {useHeader} from "../header/lib";
 import {useMediaQuery} from "@/src/shared/lib";
+import {useRef} from "react";
 
 const links = [
     { title: "About Us", href: "/about_us" },
@@ -17,7 +18,8 @@ const links = [
 
 export const Header = ({ className = "", variant = "default", leftSlot, style={}, rightSlot }: HeaderProps) => {
     const { isAuth } = useAuth();
-    const {isScrolled} = useHeader()
+    const headerRef = useRef<HTMLElement>(null);
+    const {isScrolled} = useHeader(headerRef)
     const isMobile = useMediaQuery({maxWidth:991});
     const isSmallMobile = useMediaQuery({maxWidth:429})
 
@@ -62,6 +64,7 @@ export const Header = ({ className = "", variant = "default", leftSlot, style={}
 
     return (
         <header
+            ref={headerRef}
             style={{...style}}
             className={clsx(
                 styles.header,

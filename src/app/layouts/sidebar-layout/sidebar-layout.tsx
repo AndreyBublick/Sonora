@@ -37,7 +37,7 @@ export const SidebarLayout = ({children}: SidebarLayoutProps) => {
     </UiButton> : null
 
     return (
-            <div className={'d-flex overflow-hidden'} style={{
+            <div className={'d-flex'} style={{
                 minHeight:'inherit'
             }}>
                 <SidebarProvider />

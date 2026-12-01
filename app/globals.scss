@@ -176,6 +176,8 @@ button {
 /* 2. LAYOUT-BASE */
 html {
   height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -184,10 +186,15 @@ body {
   flex-direction: column;
   min-width: 280px;
   overflow-x: hidden;
+  overflow-x: clip;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   background-color: var(--gray-900);
   font-family: 'Inter', system-ui, sans-serif;
+}
+
+html body[data-scroll-locked] {
+  overflow: clip;
 }
 
 /* Custom scrollbar */
