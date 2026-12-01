@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "audit": "pnpm audit --audit-level=high",
     "lint": "eslint"
   },
   "dependencies": {
@@ -18,11 +19,11 @@
     "@seznam/compose-react-refs": "^1.0.6",
     "@tanstack/react-query": "^5.104.1",
     "async-mutex": "^0.5.0",
-    "axios": "^1.20.0",
+    "axios": "^1.21.1",
     "bootstrap": "^5.3.8",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.6.0",
-    "next": "16.3.8",
+    "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-google-recaptcha": "^3.1.0",
@@ -35,9 +36,15 @@
     "@types/react-dom": "^19",
     "@types/react-google-recaptcha": "^2.1.9",
     "eslint": "^9",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.4.6",
     "sass": "1.77.8",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@12.9.1"
+  "packageManager": "pnpm@12.9.1",
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": ">=7.1.0",
+      "zod": ">=4.6.6"
+    }
+  }
 }
