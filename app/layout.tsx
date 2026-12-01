@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
-        <html lang="en" data-bs-theme="dark">
+        <html lang="en" data-bs-theme="dark" className="custom-scroll">
         <body style={{ minHeight: "100dvh" }}>
         <ClientOnlyBoundary>
 

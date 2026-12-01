@@ -17,7 +17,7 @@ export default function FavoritesPage() {
                 </SectionTitle>
             </div>
 
-            <div style={{ overflowY: "clip" }} className={`w-100 overflow-x-auto custom-y-scroll`}>
+            <div style={{ overflowY: "clip" }} className={`w-100 overflow-x-auto custom-scroll`}>
                 <DataTable
                     items={items}
                     style={{
