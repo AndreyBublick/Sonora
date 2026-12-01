@@ -31,7 +31,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
             { title}
 
             {/* Table */}
-            <div style={{overflowY: "clip", marginBottom:10, marginTop: isMobile ? '-20px' : '-30px'}} className={`w-100 overflow-x-auto custom-y-scroll`}>
+            <div style={{overflowY: "clip", marginBottom:10, marginTop: isMobile ? '-20px' : '-30px'}} className={`w-100 overflow-x-auto custom-scroll-x`}>
 
             <DataTable
                 className={styles["trending-songs-table"]}
