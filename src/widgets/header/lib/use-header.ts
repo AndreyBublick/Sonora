@@ -1,27 +1,42 @@
-import {useEffect, useState} from "react";
+import {type RefObject, useEffect, useState} from "react";
 
-export const useHeader = () => {
+const TOUCH_ENTER = 8;
+const TOUCH_LEAVE = 2;
 
-    const [isScrolled, setIsScrolled] = useState(false);
+export const useHeader = (headerRef?: RefObject<HTMLElement | null>) => {
 
-    useEffect(() => {
-        let lastInnerHeight = window.innerHeight;
+   const [isScrolled, setIsScrolled] = useState(false);
+
+   useEffect(() => {
+        let isTouchInput = false;
+
+        const onTouchInput = () => { isTouchInput = true; };
+        const onMouseInput = () => { isTouchInput = false; };
 
         const onScroll = () => {
-            if (Math.abs(window.innerHeight - lastInnerHeight) > 30) {
-                lastInnerHeight = window.innerHeight;
+            const y = window.scrollY;
+
+            if (isTouchInput) {
+                setIsScrolled(prev => (prev ? y > TOUCH_LEAVE : y >= TOUCH_ENTER));
                 return;
             }
-            setIsScrolled(prev => {
-                const y = window.scrollY;
-                if (!prev && y > 40) return true;
-                if (prev && y < 10) return false;
-                return prev;
-            });
+
+            const header = headerRef?.current;
+            if (!header) return;
+            setIsScrolled(header.getBoundingClientRect().top <= 5);
         };
 
         window.addEventListener("scroll", onScroll, { passive: true });
-        return () => window.removeEventListener("scroll", onScroll);
-    }, []);
+        window.addEventListener("touchstart", onTouchInput, { passive: true });
+        window.addEventListener("wheel", onMouseInput, { passive: true });
+
+        onScroll();
+        return () => {
+            window.removeEventListener("scroll", onScroll);
+            window.removeEventListener("touchstart", onTouchInput);
+            window.removeEventListener("wheel", onMouseInput);
+        };
+    }, [headerRef]);
+
    return  {isScrolled}
 };
