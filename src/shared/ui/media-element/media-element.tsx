@@ -5,15 +5,23 @@ import {MediaType} from "@/src/shared/types";
 import {CircularAudioPlayer} from "@/src/shared/ui/media-card";
 import Image from "next/image";
 import {PlaceholderIcons} from "./placeholder-icons";
+import {clsx} from "clsx";
 
 
 export const MediaElement = ({
-                                 shape, children, mediaPlaceholder , className='rounded-3', backgroundColor='var(--gray-900)', style:styles={}, ratio='1/1', ...props
+                                isHovered=false, shape, children, mediaPlaceholder , className='rounded-3', backgroundColor='var(--gray-900)', style:styles={}, ratio='1/1', ...props
                                  }: MediaElementProps) => {
     const type: MediaType = props.type ?? "image";
 
-    const shapeClass = shape === "circle" ? "rounded-circle" : `overflow-hidden ${className}`;
-        const style: CSSProperties = {
+    const isCircle = shape === "circle"
+
+    const shapeClass = clsx(
+        "overflow-hidden",
+        isCircle && "rounded-circle",
+        className,
+    );
+
+    const style: CSSProperties = {
             objectFit: "cover",
             position:'absolute',
             inset:0,
@@ -40,7 +48,7 @@ export const MediaElement = ({
 
             audio: () =>
                 (props.type === "audio") && props.src ? ( <div className={shapeClass} style={style}>
-                        <CircularAudioPlayer size={props.sizePlayElement} onLoadMedia={props.onLoadMedia} src={props.src} cover={props.cover} fallbackCover={renderPlaceholder()} />
+                        <CircularAudioPlayer isHovered={isHovered} size={props.sizePlayElement} onLoadMedia={props.onLoadMedia} src={props.src} cover={props.cover} fallbackCover={renderPlaceholder()} />
                     </div>
                 ) : null,
 
@@ -82,7 +90,7 @@ export const MediaElement = ({
 
 
         return (
-            <div className="position-relative overflow-hidden" style={{
+            <div className={clsx("position-relative overflow-hidden", isCircle && `rounded-circle`)} style={{
                 width: "100%",
                 aspectRatio: ratio,
             }}>

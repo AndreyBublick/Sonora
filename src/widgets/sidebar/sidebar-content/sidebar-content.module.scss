@@ -1,0 +1,21 @@
+.sidebar-nav {
+    position: relative;
+}
+
+.active-indicator {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 40px;
+    background-color: var(--accent-400);
+    border-radius: 8px;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transform: translateY(-9999px);
+
+    &.visible {
+        opacity: 1;
+    }
+}

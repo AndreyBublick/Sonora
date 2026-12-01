@@ -5,19 +5,19 @@ import {Logo, UiButton} from "@/src/shared/ui";
 import {Cross2Icon, TextAlignJustifyIcon} from "@radix-ui/react-icons";
 import * as Dialog from "@radix-ui/react-dialog";
 import styles from "./mobile-sidebar.module.scss";
-import {SidebarContent, useSidebarData} from "@/src/widgets/sidebar";
+import {SidebarContent, useSidebarNavigation} from "@/src/widgets/sidebar";
 
 export const MobileSidebar = ({}: MobileSidebarProps) => {
 
     const [open, setOpen] = useState(false);
-    const sidebarData = useSidebarData()
+    const navigationItems = useSidebarNavigation()
 
     return (
         <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger asChild>
-                <UiButton variant={'outline-primary'} asChild
+                <UiButton variant={'outline-primary'}
                           type="button"
-                          className={`btn btn-link flex-shrink-0 d-lg-none me-3 my-2 z-3`}
+                          className={`btn btn-link flex-shrink-0 d-lg-none me-3 z-3`}
                           aria-label="Открыть меню"
                 >
                     <TextAlignJustifyIcon width={42} height={38}/>
@@ -49,7 +49,7 @@ export const MobileSidebar = ({}: MobileSidebarProps) => {
                     <div className={`flex-1 overflow-y-auto px-3 py-2`}>
                         <SidebarContent
                             logo={""}
-                            sidebarData={sidebarData}
+                            navigationItems={navigationItems}
                             onNavigate={() => setOpen(false)}
                         />
                     </div>

@@ -6,6 +6,7 @@ import { useLikeTrack } from "@/src/features/like/model";
 import type { LikeButtonProps } from "./like-button.props";
 import styles from "./like-button.module.scss";
 import { UiButton } from "@/src/shared/ui";
+import {useMediaQuery} from "@/src/shared/lib";
 
 export const LikeButton = ({
                                trackId,
@@ -20,7 +21,7 @@ export const LikeButton = ({
         },
     });
 
-    const handleClick = () => {
+    const onClickHandler = () => {
         if (isPending) return;
         mutate({ trackId, currentState: liked ? "liked" : null });
     };
@@ -40,7 +41,7 @@ export const LikeButton = ({
                 styles["like-button"],
                 isPending && styles["like-button-pending"]
             )}
-            onClick={handleClick}
+            onClick={onClickHandler}
             aria-label={liked ? "Unlike track" : "Like track"}
             aria-pressed={liked}
         >

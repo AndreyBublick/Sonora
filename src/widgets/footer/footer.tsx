@@ -5,6 +5,7 @@ import {InstagramLogoIcon, TwitterLogoIcon} from "@radix-ui/react-icons";
 import {FooterNavColumn} from './footer-nav-column';
 import {SocialLinks} from './social-links';
 import styles from './footer.module.scss';
+import {useMediaQuery} from "@/src/shared/lib";
 
 const navLinks = {
     melodies: [
@@ -72,20 +73,24 @@ const socials = [
 ];
 
 export const Footer = () => {
+    const isMobile = useMediaQuery({maxWidth:991})
+    const isSmallMobile = useMediaQuery({maxWidth:429})
+
     return (
         <footer
             style={{
-                padding: "32px 0px",
+                position:'relative',
+                padding: `${isSmallMobile ? 8 : 32}px 0px 32px 0px`,
                 backgroundColor: "var(--gray-800)",
                 color: "var(--gray-100)",
             }}
         >
-            <div className="container px-3"
+            <div className={`container ${ isSmallMobile ? 'px-3' : isMobile ? 'px-4': 'px-3'} `}
                  style={{ maxWidth: 1200, margin: "0 auto" }}
             >
                 <div
                     style={{
-                        gap:36,
+                        gap: isSmallMobile ? 18 : isMobile ? 32 : 36,
                     }}
                     className="d-flex justify-content-between align-items-start flex-wrap justify-content-center align-items-center"
                 >
@@ -93,9 +98,10 @@ export const Footer = () => {
                         <div style={{ flex: "1 1 320px", minWidth: 0 }}>
 
                         <h2 className="fw-bolder mb-1" style={{
-                            minWidth: 260,
-                            paddingTop:40,
-                            fontSize: 26}}>About</h2>
+                            minWidth: isMobile ? 'auto' :  260,
+                            paddingTop: isMobile ? 0 : 40,
+                            fontSize: 26
+                        }}>About</h2>
                         <p
                             className="mb-0"
                             style={{
@@ -124,15 +130,17 @@ export const Footer = () => {
                         </p>
                     </div>
 
-                    <div style={{flex:'1 1 auto'}} className={`d-flex justify-content-center gap-4`}>
+                    <div style={{flex:'1 1 auto'}} className={`d-flex justify-content-between gap-4`}>
                         <FooterNavColumn title="Melodies" links={navLinks.melodies} />
                         <FooterNavColumn title="Access" links={navLinks.access} />
                         <FooterNavColumn title="Contact" links={navLinks.contact} />
                     </div>
 
                     {/* Logo + Socials */}
-                        <div style={{ flex: "0 1 242px", minWidth: 0,  alignSelf: "center", margin: '0 auto' }}>
-                        <div className="mb-5 text-center">
+                        <div style={{ flex: `0 1 ${isMobile ? '100%' :'242px'}`, minWidth: 0,  alignSelf: "center", margin: '0 auto', order: isMobile ? -1 : '' }}>
+                        <div className={`text-center`} style={{
+                            marginBottom: isSmallMobile ? 16 : 35,
+                        }}>
                             <Logo className={`${styles['logo']}`} title={'Sonora'} />
                         </div>
                         <SocialLinks socials={socials} />
