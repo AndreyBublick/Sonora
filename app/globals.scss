@@ -185,7 +185,6 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 280px;
-  overflow-x: hidden;
   overflow-x: clip;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -194,7 +193,7 @@ body {
 }
 
 html body[data-scroll-locked] {
-  overflow: clip;
+  overflow: clip !important;
 }
 
 /* Radix locks the body, but the page scroll lives on <html> (html has height: 100%),
