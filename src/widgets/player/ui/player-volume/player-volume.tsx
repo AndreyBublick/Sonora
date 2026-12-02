@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import type {PointerEvent as ReactPointerEvent} from "react";
 import {usePlayerStore} from "@/src/entities/track";
 import {PlayerVolumeProps} from "./player-volume.props";
@@ -21,12 +21,12 @@ export const PlayerVolume = ({ width = 110 }: PlayerVolumeProps) => {
     const effective = isMuted ? 0 : volume;
     const isSilent = effective === 0;
 
-    const setFromEvent = (clientX: number) => {
+    const setFromEvent = useCallback((clientX: number) => {
         const rect = ref.current?.getBoundingClientRect();
         if (!rect || rect.width === 0) return;
         const next = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
         setVolume(next);
-    };
+    }, [setVolume]);
 
     const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
         setDragging(true);
@@ -43,7 +43,7 @@ export const PlayerVolume = ({ width = 110 }: PlayerVolumeProps) => {
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
         };
-    }, [dragging]);
+    }, [dragging, setFromEvent]);
 
     return (
         <div className="d-flex align-items-center gap-2">

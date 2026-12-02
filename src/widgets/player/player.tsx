@@ -18,7 +18,6 @@ export const Player = ({}: PlayerProps) => {
     const isOpen = usePlayerStore((s) => s.isOpen);
     const currentTrack = usePlayerStore((s) => s.currentTrack);
     const isPlaying = usePlayerStore((s) => s.isPlaying);
-    const isQueueOpen = usePlayerStore((s) => s.isQueueOpen);
     const togglePlay = usePlayerStore((s) => s.togglePlay);
     const isMobile = useMediaQuery({ maxWidth: 991 });
     const isTablet = useMediaQuery({ maxWidth: 1200 });
@@ -92,8 +91,8 @@ export const Player = ({}: PlayerProps) => {
                 </div>
             )}
 
-            {expanded && <PlayerFullscreen onClose={() => setExpanded(false)} />}
-            {isQueueOpen && <PlayerQueue />}
+            <PlayerFullscreen open={expanded} onClose={() => setExpanded(false)} />
+            <PlayerQueue />
         </>
     );
 };
