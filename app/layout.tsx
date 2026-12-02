@@ -4,7 +4,7 @@ import "./globals.scss";
 import {ReactNode} from "react";
 import {QueryProvider, RouterProvider} from "@/src/app/providers";
 import {Toaster} from "sonner";
-import {Footer, RightRailProvider} from "@/src/widgets";
+import {Footer, Player, RightRailProvider} from "@/src/widgets";
 import {ClientOnlyBoundary} from "@/src/shared/ui";
 
 export const metadata: Metadata = {
@@ -24,6 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
                 </RightRailProvider>
                 <Footer />
+                <Player />
             </RouterProvider>
         </QueryProvider>
         <Toaster

@@ -1,0 +1,26 @@
+export type PlayableTrack = {
+    id: string;
+    title: string;
+    artist?: string;
+    cover?: string;
+    src: string;
+    duration?: number;
+    liked?: boolean;
+    likesCount?: number;
+};
+
+export type PlayerState = {
+    currentTrack: PlayableTrack | null;
+    queue: PlayableTrack[];
+    isPlaying: boolean;
+    isOpen: boolean;
+    isLoading: boolean;
+    error: boolean;
+    currentTime: number;
+    duration: number;
+    volume: number;
+    isMuted: boolean;
+    isShuffle: boolean;
+    isRepeat: boolean;
+    isQueueOpen: boolean;
+};
