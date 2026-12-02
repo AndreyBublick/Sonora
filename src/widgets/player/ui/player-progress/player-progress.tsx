@@ -1,0 +1,66 @@
+'use client';
+
+import {useMemo} from "react";
+import {formatTime, useMediaQuery} from "@/src/shared/lib";
+import {buildWaveformBars, usePlayerProgress} from "../../lib";
+import {PlayerProgressProps} from "./player-progress.props";
+import styles from "./player-progress.module.scss";
+
+const BAR_COUNT = 72;
+
+export const PlayerProgress = ({ compact = false }: PlayerProgressProps) => {
+    const isTablet = useMediaQuery({maxWidth:1200})
+
+    const { barRef, playedRef, lineRef, dragging, displayTime, duration, currentTrackId, sliderProps } =
+        usePlayerProgress();
+
+    const bars = useMemo(
+        () => buildWaveformBars(currentTrackId ?? "default", BAR_COUNT),
+        [currentTrackId],
+    );
+
+    const renderBars = (className: string) =>
+        bars.map((height, index) => (
+            <span
+                key={index}
+                className={className}
+                style={{ height: `${Math.round(height * 100)}%` }}
+            />
+        ));
+
+    if (compact) {
+        return (
+            <div
+                ref={barRef}
+                className={styles.line}
+                data-dragging={dragging}
+                {...sliderProps}
+            >
+                <div ref={lineRef} className={styles.lineFill} />
+            </div>
+        );
+    }
+
+    return (
+        <div className={`d-flex align-items-center ${isTablet ? 'gap-3' :"gap-4"} w-100`} style={{ }}>
+            <span className={styles.time}>{formatTime(displayTime)}</span>
+
+            <div
+                ref={barRef}
+                className={styles.wave}
+                data-dragging={dragging}
+                {...sliderProps}
+            >
+                <div className={styles.bars} aria-hidden="true">
+                    {renderBars(styles.bar)}
+                </div>
+
+                <div ref={playedRef} className={styles.barsPlayed} aria-hidden="true">
+                    {renderBars(styles.barPlayed)}
+                </div>
+            </div>
+
+            <span className={`${styles.time} ${styles.timeEnd}`}>{formatTime(duration)}</span>
+        </div>
+    );
+};
