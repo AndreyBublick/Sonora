@@ -13,6 +13,8 @@ const ensureAudio = (): HTMLAudioElement => {
     return audio;
 };
 
+const SEEK_END_GUARD_SECONDS = 0.05;
+
 export const audioEngine = {
     getAudio: ensureAudio,
 
@@ -39,7 +41,26 @@ export const audioEngine = {
 
     seek(time: number) {
         const el = ensureAudio();
-        if (Number.isFinite(time)) el.currentTime = time;
+        if (!Number.isFinite(time)) return el.currentTime;
+
+        const duration = el.duration;
+        const maxTime = Number.isFinite(duration) && duration > 0
+            ? Math.max(0, duration - SEEK_END_GUARD_SECONDS)
+            : Math.max(0, time);
+        const nextTime = Math.min(Math.max(0, time), maxTime);
+
+        el.currentTime = nextTime;
+        return nextTime;
+    },
+
+    seekToEnd() {
+        const el = ensureAudio();
+        const duration = el.duration;
+
+        if (!Number.isFinite(duration) || duration <= 0) return el.currentTime;
+
+        el.currentTime = duration;
+        return duration;
     },
 
     getCurrentTime() {

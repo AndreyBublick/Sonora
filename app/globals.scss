@@ -196,8 +196,6 @@ html body[data-scroll-locked] {
   overflow: clip !important;
 }
 
-/* Radix locks the body, but the page scroll lives on <html> (html has height: 100%),
-   so lock the root element as well while a dialog is open. */
 html:has(body[data-scroll-locked]) {
   overflow: hidden;
   overscroll-behavior: none;

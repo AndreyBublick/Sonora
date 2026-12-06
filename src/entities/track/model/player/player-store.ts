@@ -13,6 +13,7 @@ const initialState: PlayerState = {
     error: false,
     currentTime: 0,
     duration: 0,
+    isScrubbing: false,
     volume: 1,
     isMuted: false,
     isShuffle: false,
@@ -30,6 +31,17 @@ const isSameTrack = (a: PlayableTrack, b: PlayableTrack) =>
     a.cover === b.cover &&
     a.duration === b.duration;
 
+const getMediaDuration = (audio: HTMLAudioElement) => {
+    const value = audio.duration;
+    return Number.isFinite(value) && value > 0 ? value : 0;
+};
+
+const isMediaEnded = (audio: HTMLAudioElement) => {
+    const duration = getMediaDuration(audio);
+
+    return audio.ended || (duration > 0 && audio.currentTime >= duration);
+};
+
 export type PlayerStore = PlayerState & {
     registry: PlayableTrack[];
     registerTracks: (tracks: PlayableTrack[]) => void;
@@ -39,6 +51,9 @@ export type PlayerStore = PlayerState & {
     toggle: (track: PlayableTrack, queue?: PlayableTrack[]) => void;
     togglePlay: () => void;
     seek: (time: number) => void;
+    beginScrub: () => void;
+    endScrub: (time?: number) => void;
+    cancelScrub: () => void;
     setVolume: (volume: number) => void;
     toggleMute: () => void;
     toggleShuffle: () => void;
@@ -55,6 +70,7 @@ export type PlayerStore = PlayerState & {
 
 export const usePlayerStore = create<PlayerStore>()((set, get) => {
     let initialized = false;
+    let wasPlayingBeforeScrub = false;
 
     const loadAndPlay = (track: PlayableTrack) => {
         set({
@@ -64,7 +80,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             isLoading: true,
             error: false,
             currentTime: 0,
-            duration: track.duration ?? 0,
+            duration: 0,
         });
 
         audioEngine.load(track.src);
@@ -118,16 +134,34 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         loadAndPlay(queue[prevIdx]);
     };
 
-    const onEnded = () => {
+    const advanceFromEnd = (keepPlaying: boolean) => {
         const {queue, isShuffle, isRepeat} = get();
 
         if (isRepeat) {
             restart();
-        } else if (queue.length > 1 || isShuffle) {
-            next();
-        } else {
-            set({isPlaying: false, currentTime: 0});
+            return;
         }
+
+        if (queue.length > 1 || isShuffle) {
+            next();
+            return;
+        }
+
+        // Nothing left to advance to: the user still expects playback to start.
+        if (keepPlaying) {
+            restart();
+            return;
+        }
+
+        set({isPlaying: false, currentTime: 0});
+    };
+
+    const onEnded = () => {
+        // Seeking during a drag can land on the media end and fire `ended`.
+        // Advancing here would make the drag skip through the whole queue.
+        if (get().isScrubbing) return;
+
+        advanceFromEnd(false);
     };
 
     const ensureInitialized = () => {
@@ -137,13 +171,16 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         const audio = audioEngine.getAudio();
 
         audio.addEventListener("timeupdate", () => {
-            set({currentTime: audio.currentTime, duration: audio.duration || get().duration});
+            set({currentTime: audio.currentTime, duration: getMediaDuration(audio)});
+        });
+        audio.addEventListener("loadedmetadata", () => {
+            set({duration: getMediaDuration(audio)});
         });
         audio.addEventListener("durationchange", () => {
-            set({duration: audio.duration || get().duration});
+            set({duration: getMediaDuration(audio)});
         });
         audio.addEventListener("canplay", () => set({isLoading: false}));
-        audio.addEventListener("play", () => set({isPlaying: true}));
+        audio.addEventListener("play", () => set({isPlaying: true, currentTime: audio.currentTime}));
         audio.addEventListener("pause", () => set({isPlaying: false, currentTime: audio.currentTime}));
         audio.addEventListener("error", () => set({isLoading: false, error: true, isPlaying: false}));
         audio.addEventListener("ended", onEnded);
@@ -224,13 +261,76 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         const {currentTrack, isPlaying} = get();
         if (!currentTrack) return;
 
-        if (isPlaying) audioEngine.pause();
-        else audioEngine.play();
+        if (isPlaying) {
+            audioEngine.pause();
+            return;
+        }
+
+        // A paused track can already be at its end (for example after a seek).
+        // Play then continues the queue instead of restarting the same track.
+        if (isMediaEnded(audioEngine.getAudio())) {
+            advanceFromEnd(true);
+            return;
+        }
+
+        audioEngine.play();
     };
 
     const seek = (time: number) => {
-        audioEngine.seek(time);
-        set({currentTime: time});
+        const appliedTime = audioEngine.seek(time);
+        set({currentTime: appliedTime});
+    };
+
+    const beginScrub = () => {
+        wasPlayingBeforeScrub = !audioEngine.getAudio().paused;
+        set({isScrubbing: true});
+    };
+
+    const endScrub = (time?: number) => {
+        if (!get().isScrubbing) return;
+
+        const audio = audioEngine.getAudio();
+        const duration = getMediaDuration(audio);
+        const wasEnded = audio.ended;
+        const wasPlaying = wasPlayingBeforeScrub;
+        wasPlayingBeforeScrub = false;
+
+        const atEnd =
+            typeof time === "number" &&
+            Number.isFinite(time) &&
+            duration > 0 &&
+            time >= duration;
+
+        set({isScrubbing: false});
+
+        if (atEnd) {
+            const appliedTime = audioEngine.seekToEnd();
+            set({currentTime: appliedTime});
+
+            // The track may have ended while the user was still holding the
+            // drag. That `ended` event was ignored, and seeking to the same
+            // position will not fire another one.
+            if (wasEnded && wasPlaying) {
+                onEnded();
+            }
+            return;
+        }
+
+        if (typeof time === "number" && Number.isFinite(time)) {
+            seek(time);
+        }
+
+        // Playback stops when the media ends mid-drag. If it was playing when
+        // the drag started, resume from the position the user picked.
+        if (wasPlaying && audio.paused && !audio.ended) {
+            audioEngine.play();
+        }
+    };
+
+    const cancelScrub = () => {
+        wasPlayingBeforeScrub = false;
+        if (!get().isScrubbing) return;
+        set({isScrubbing: false});
     };
 
     const setVolume = (volume: number) => {
@@ -318,6 +418,9 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         toggle,
         togglePlay,
         seek,
+        beginScrub,
+        endScrub,
+        cancelScrub,
         setVolume,
         toggleMute,
         toggleShuffle,

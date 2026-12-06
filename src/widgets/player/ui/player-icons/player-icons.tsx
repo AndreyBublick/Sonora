@@ -18,7 +18,6 @@ export {
     Cross2Icon as CloseIcon,
 } from "@radix-ui/react-icons";
 
-// No microphone icon in @radix-ui/react-icons, so keep the custom one.
 export const MicIcon = ({ width = 20, height = 20, className }: IconProps) => (
     <svg
         width={width}

@@ -18,6 +18,7 @@ export type PlayerState = {
     error: boolean;
     currentTime: number;
     duration: number;
+    isScrubbing: boolean;
     volume: number;
     isMuted: boolean;
     isShuffle: boolean;
