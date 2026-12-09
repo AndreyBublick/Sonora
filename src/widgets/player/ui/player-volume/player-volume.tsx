@@ -16,6 +16,7 @@ export const PlayerVolume = ({ width = 110 }: PlayerVolumeProps) => {
     const setVolume = usePlayerStore((s) => s.setVolume);
     const toggleMute = usePlayerStore((s) => s.toggleMute);
     const ref = useRef<HTMLDivElement>(null);
+    const pointerIdRef = useRef<number | null>(null);
     const [dragging, setDragging] = useState(false);
 
     const effective = isMuted ? 0 : volume;
@@ -29,19 +30,39 @@ export const PlayerVolume = ({ width = 110 }: PlayerVolumeProps) => {
     }, [setVolume]);
 
     const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        pointerIdRef.current = e.pointerId;
         setDragging(true);
         setFromEvent(e.clientX);
     };
 
     useEffect(() => {
         if (!dragging) return;
-        const onMove = (e: PointerEvent) => setFromEvent(e.clientX);
-        const onUp = () => setDragging(false);
+        const onUp = () => {
+            pointerIdRef.current = null;
+            setDragging(false);
+        };
+        const onMove = (e: PointerEvent) => {
+            if (e.pointerId !== pointerIdRef.current) return;
+            if (e.pointerType !== "touch" && e.buttons === 0) {
+                onUp();
+                return;
+            }
+            setFromEvent(e.clientX);
+        };
+        const onPointerEnd = (event: PointerEvent) => {
+            if (event.pointerId === pointerIdRef.current) onUp();
+        };
         window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointerup", onPointerEnd);
+        window.addEventListener("pointercancel", onPointerEnd);
+        window.addEventListener("blur", onUp);
         return () => {
             window.removeEventListener("pointermove", onMove);
-            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointerup", onPointerEnd);
+            window.removeEventListener("pointercancel", onPointerEnd);
+            window.removeEventListener("blur", onUp);
         };
     }, [dragging, setFromEvent]);
 
@@ -60,6 +81,25 @@ export const PlayerVolume = ({ width = 110 }: PlayerVolumeProps) => {
                 className={styles.slider}
                 style={{ width }}
                 onPointerDown={onPointerDown}
+                onLostPointerCapture={() => {
+                    pointerIdRef.current = null;
+                    setDragging(false);
+                }}
+                tabIndex={0}
+                onKeyDown={(event) => {
+                    const step = event.shiftKey ? 0.1 : 0.05;
+                    const values: Record<string, number> = {
+                        ArrowLeft: effective - step,
+                        ArrowDown: effective - step,
+                        ArrowRight: effective + step,
+                        ArrowUp: effective + step,
+                        Home: 0,
+                        End: 1,
+                    };
+                    if (!(event.key in values)) return;
+                    event.preventDefault();
+                    setVolume(values[event.key]);
+                }}
                 role="slider"
                 aria-valuemin={0}
                 aria-valuemax={100}

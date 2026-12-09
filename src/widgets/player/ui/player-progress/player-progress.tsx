@@ -1,22 +1,25 @@
 'use client';
 
-import {useMemo} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {formatTime, useMediaQuery} from "@/src/shared/lib";
 import {buildWaveformBars, usePlayerProgress} from "../../lib";
 import {PlayerProgressProps} from "./player-progress.props";
 import styles from "./player-progress.module.scss";
 
 const BAR_COUNT = 72;
+const MIN_BAR_WIDTH = 4;
+const BAR_GAP = 2;
 
-export const PlayerProgress = ({ compact = false }: PlayerProgressProps) => {
+export const PlayerProgress = ({ compact = false, mobile = false }: PlayerProgressProps) => {
     const isTablet = useMediaQuery({maxWidth:1200})
 
     const { barRef, playedRef, lineRef, dragging, displayTime, duration, currentTrackId, sliderProps } =
         usePlayerProgress();
+    const [barCount, setBarCount] = useState(BAR_COUNT);
 
     const bars = useMemo(
-        () => buildWaveformBars(currentTrackId ?? "default", BAR_COUNT),
-        [currentTrackId],
+        () => buildWaveformBars(currentTrackId ?? "default", barCount),
+        [currentTrackId, barCount],
     );
 
     const renderBars = (className: string) =>
@@ -27,6 +30,17 @@ export const PlayerProgress = ({ compact = false }: PlayerProgressProps) => {
                 style={{ height: `${Math.round(height * 100)}%` }}
             />
         ));
+
+    useEffect(() => {
+        if (compact || !barRef.current) return;
+
+        const observer = new ResizeObserver(([entry]) => {
+            setBarCount(Math.max(1, Math.floor((entry.contentRect.width + BAR_GAP) / (MIN_BAR_WIDTH + BAR_GAP))));
+        });
+        observer.observe(barRef.current);
+        return () => observer.disconnect();
+    }, [mobile, compact, barRef]);
+
 
     if (compact) {
         return (
@@ -43,11 +57,11 @@ export const PlayerProgress = ({ compact = false }: PlayerProgressProps) => {
 
     return (
         <div className={`d-flex align-items-center ${isTablet ? 'gap-3' :"gap-4"} w-100`} style={{ }}>
-            <span className={styles.time}>{formatTime(displayTime)}</span>
+            {!mobile && <span className={styles.time}>{formatTime(displayTime)}</span>}
 
             <div
                 ref={barRef}
-                className={styles.wave}
+                className={`${styles.wave} ${mobile ? styles.mobileWave : ""}`}
                 data-dragging={dragging}
                 {...sliderProps}
             >
@@ -60,7 +74,7 @@ export const PlayerProgress = ({ compact = false }: PlayerProgressProps) => {
                 </div>
             </div>
 
-            <span className={`${styles.time} ${styles.timeEnd}`}>{formatTime(duration)}</span>
+            {!mobile && <span className={`${styles.time} ${styles.timeEnd}`}>{formatTime(duration)}</span>}
         </div>
     );
 };

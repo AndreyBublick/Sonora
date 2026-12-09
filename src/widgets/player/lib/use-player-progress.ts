@@ -30,7 +30,6 @@ export const usePlayerProgress = () => {
     const playedRef = useRef<HTMLDivElement>(null);
     const lineRef = useRef<HTMLDivElement>(null);
 
-    const rafRef = useRef<number | null>(null);
     const pointerIdRef = useRef<number | null>(null);
     const draggingRef = useRef(false);
     const pendingRef = useRef<DragPosition>({time: 0, atEnd: false});
@@ -39,7 +38,7 @@ export const usePlayerProgress = () => {
     const [dragging, setDragging] = useState(false);
     const [previewTime, setPreviewTime] = useState<number | null>(null);
 
-    const currentTrackKey = currentTrack?.src ?? currentTrack?.id ?? null;
+    const currentTrackKey = currentTrack ? `${currentTrack.id}:${currentTrack.src}` : null;
 
     const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
     const displayTime = clamp(previewTime ?? currentTime, 0, safeDuration);
@@ -90,25 +89,9 @@ export const usePlayerProgress = () => {
         };
     };
 
-    const cancelPendingSeek = useCallback(() => {
-        if (rafRef.current === null) return;
-
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-    }, []);
-
-    // Seeking on every pointermove makes the audio stutter, so seeks are throttled to one per frame.
-    const scheduleSeek = () => {
-        if (rafRef.current !== null) return;
-
-        rafRef.current = requestAnimationFrame(() => {
-            rafRef.current = null;
-            seek(pendingRef.current.time);
-        });
-    };
-
     // Releases the pointer and resets drag state. Shared by finish and abort.
     const releaseDrag = useCallback(() => {
+        draggingRef.current = false;
         if (pointerIdRef.current !== null) {
             const bar = barRef.current;
             if (bar?.hasPointerCapture(pointerIdRef.current)) {
@@ -117,26 +100,22 @@ export const usePlayerProgress = () => {
         }
         pointerIdRef.current = null;
 
-        cancelPendingSeek();
-
-        draggingRef.current = false;
         setDragging(false);
         setPreviewTime(null);
-    }, [cancelPendingSeek]);
+    }, []);
 
     const finishDrag = useCallback(() => {
         if (!draggingRef.current) return;
 
         releaseDrag();
 
-        if (dragTrackKeyRef.current === currentTrackKey) {
+        const track = usePlayerStore.getState().currentTrack;
+        if (track && dragTrackKeyRef.current === `${track.id}:${track.src}`) {
             const {time, atEnd} = pendingRef.current;
             // Passing the exact duration marks the release as "at the end".
             endScrub(atEnd ? safeDuration : time);
-        } else {
-            cancelScrub();
         }
-    }, [releaseDrag, endScrub, cancelScrub, safeDuration, currentTrackKey]);
+    }, [releaseDrag, endScrub, safeDuration]);
 
     const abortDrag = useCallback(() => {
         if (!draggingRef.current) return;
@@ -146,9 +125,8 @@ export const usePlayerProgress = () => {
     }, [releaseDrag, cancelScrub]);
 
     useEffect(() => () => {
-        cancelPendingSeek();
-        cancelScrub();
-    }, [cancelPendingSeek, cancelScrub]);
+        if (draggingRef.current) cancelScrub();
+    }, [cancelScrub]);
 
     // Release can happen outside the slider or even outside the window, so the
     // drag is finished from a window-level listener as a fallback.
@@ -189,6 +167,9 @@ export const usePlayerProgress = () => {
     const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
         if (safeDuration === 0) return;
         if (!event.isPrimary || event.button !== 0) return;
+        if (usePlayerStore.getState().isScrubbing && !draggingRef.current) return;
+        event.preventDefault();
+        event.currentTarget.focus();
 
         // Recover from a drag whose pointerup was lost.
         if (draggingRef.current) abortDrag();
@@ -204,11 +185,11 @@ export const usePlayerProgress = () => {
         draggingRef.current = true;
         setDragging(true);
         setPreviewTime(position.time);
-        seek(position.time);
     };
 
     const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
         if (!draggingRef.current) return;
+        if (event.pointerId !== pointerIdRef.current) return;
 
         if (dragTrackKeyRef.current !== currentTrackKey) {
             abortDrag();
@@ -225,7 +206,6 @@ export const usePlayerProgress = () => {
         const position = readPosition(event.clientX);
         pendingRef.current = position;
         setPreviewTime(position.time);
-        scheduleSeek();
     };
 
     const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -243,6 +223,12 @@ export const usePlayerProgress = () => {
 
     const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
         if (safeDuration === 0) return;
+        if (event.key === "Escape" && draggingRef.current) {
+            event.preventDefault();
+            abortDrag();
+            return;
+        }
+        if (usePlayerStore.getState().isScrubbing) return;
 
         const step = event.shiftKey ? safeDuration * SEEK_STEP_RATIO : SEEK_STEP_SECONDS;
         let next: number;
@@ -289,6 +275,7 @@ export const usePlayerProgress = () => {
             onPointerMove,
             onPointerUp,
             onPointerCancel,
+            onLostPointerCapture: onPointerCancel,
             onKeyDown,
         },
     };

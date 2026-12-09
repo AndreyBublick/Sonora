@@ -19,14 +19,14 @@ export const PlayerTrackInfo = ({ compact = false }: PlayerTrackInfoProps) => {
             <PlayerCover
                 src={currentTrack.cover}
                 alt={currentTrack.title}
-                size={compact ? 58 : 98}
+                size={compact ? 40 : 98}
                 className="rounded-2"
             />
 
             <div className="d-flex flex-column" style={{ minWidth: 0, gap:4 }}>
                 <span
-                    className="text-truncate fw-semibold fs-6"
-                    style={{ color: "var(--gray-100)" }}
+                    className="text-truncate fw-semibold"
+                    style={{ color: "var(--gray-100)", fontSize: compact ? 13 : 16 }}
                 >
                     {currentTrack.title}
                 </span>

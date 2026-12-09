@@ -23,6 +23,9 @@ const initialState: PlayerState = {
 
 const DEFAULT_VOLUME = 0.5;
 
+const uniqueTracks = (tracks: PlayableTrack[]) =>
+    tracks.filter((track, index) => tracks.findIndex((item) => item.id === track.id) === index);
+
 const isSameTrack = (a: PlayableTrack, b: PlayableTrack) =>
     a.src === b.src &&
     a.id === b.id &&
@@ -71,33 +74,52 @@ export type PlayerStore = PlayerState & {
 export const usePlayerStore = create<PlayerStore>()((set, get) => {
     let initialized = false;
     let wasPlayingBeforeScrub = false;
+    let loadRequest = 0;
 
-    const loadAndPlay = (track: PlayableTrack) => {
+    const startPlayback = () => {
+        set({isPlaying: true, error: false});
+        void audioEngine.play(() => set({isPlaying: false, isLoading: false, error: true}));
+    };
+
+    const loadAndPlay = async (track: PlayableTrack, shouldPlay = true) => {
+        const request = ++loadRequest;
+        // Let the previous track fade out before swapping the source, otherwise
+        // the cut happens at full volume and produces a click.
+        await audioEngine.pauseAndWait();
+
+        if (request !== loadRequest) return;
+
+        wasPlayingBeforeScrub = false;
         set({
             currentTrack: track,
-            isPlaying: true,
+            isPlaying: false,
             isOpen: true,
             isLoading: true,
             error: false,
             currentTime: 0,
             duration: 0,
+            isScrubbing: false,
         });
 
         audioEngine.load(track.src);
-        audioEngine.play();
+        const audio = audioEngine.getAudio();
+        set({duration: getMediaDuration(audio), isLoading: audio.readyState < 3});
+        if (shouldPlay) startPlayback();
     };
 
-    const restart = () => {
+    const restart = (shouldPlay = true) => {
+        wasPlayingBeforeScrub = false;
+        set({isScrubbing: false});
         audioEngine.seek(0);
-        audioEngine.play();
-        set({currentTime: 0, isPlaying: true});
+        if (shouldPlay) startPlayback();
+        set({currentTime: 0});
     };
 
     const next = () => {
-        const {queue, currentTrack, isShuffle} = get();
+        const {queue, currentTrack, isShuffle, isPlaying} = get();
         if (!currentTrack || queue.length === 0) return;
         if (queue.length === 1) {
-            restart();
+            restart(isPlaying);
             return;
         }
 
@@ -106,21 +128,19 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
 
         let nextIdx: number;
         if (isShuffle) {
-            do {
-                nextIdx = Math.floor(Math.random() * queue.length);
-            } while (nextIdx === currentIdx);
+            nextIdx = (currentIdx + 1 + Math.floor(Math.random() * (queue.length - 1))) % queue.length;
         } else {
             nextIdx = (currentIdx + 1) % queue.length;
         }
 
-        loadAndPlay(queue[nextIdx]);
+        loadAndPlay(queue[nextIdx], isPlaying);
     };
 
     const prev = () => {
-        const {queue, currentTrack, isShuffle} = get();
+        const {queue, currentTrack, isShuffle, isPlaying} = get();
         if (!currentTrack || queue.length === 0) return;
-        if (queue.length === 1) {
-            restart();
+        if (audioEngine.getCurrentTime() > 3 || queue.length === 1) {
+            restart(isPlaying);
             return;
         }
 
@@ -128,21 +148,23 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         const currentIdx = found === -1 ? 0 : found;
 
         const prevIdx = isShuffle
-            ? Math.floor(Math.random() * queue.length)
+            ? (currentIdx + 1 + Math.floor(Math.random() * (queue.length - 1))) % queue.length
             : (currentIdx - 1 + queue.length) % queue.length;
 
-        loadAndPlay(queue[prevIdx]);
+        loadAndPlay(queue[prevIdx], isPlaying);
     };
 
     const advanceFromEnd = (keepPlaying: boolean) => {
-        const {queue, isShuffle, isRepeat} = get();
+        const {queue, currentTrack, isRepeat, isShuffle} = get();
 
         if (isRepeat) {
             restart();
             return;
         }
 
-        if (queue.length > 1 || isShuffle) {
+        const currentIndex = queue.findIndex((track) => track.id === currentTrack?.id);
+        if (queue.length > 1 && (isShuffle || currentIndex < queue.length - 1)) {
+            set({isPlaying: true});
             next();
             return;
         }
@@ -153,13 +175,13 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             return;
         }
 
-        set({isPlaying: false, currentTime: 0});
+        set({isPlaying: false, isLoading: false, currentTime: audioEngine.getCurrentTime()});
     };
 
     const onEnded = () => {
         // Seeking during a drag can land on the media end and fire `ended`.
         // Advancing here would make the drag skip through the whole queue.
-        if (get().isScrubbing) return;
+        if (get().isScrubbing || !get().isOpen || !get().isPlaying || !isMediaEnded(audioEngine.getAudio())) return;
 
         advanceFromEnd(false);
     };
@@ -180,8 +202,16 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             set({duration: getMediaDuration(audio)});
         });
         audio.addEventListener("canplay", () => set({isLoading: false}));
-        audio.addEventListener("play", () => set({isPlaying: true, currentTime: audio.currentTime}));
-        audio.addEventListener("pause", () => set({isPlaying: false, currentTime: audio.currentTime}));
+        audio.addEventListener("waiting", () => set({isLoading: !audio.paused}));
+        audio.addEventListener("playing", () => set({isLoading: false, error: false}));
+        audio.addEventListener("play", () => {
+            if (!audio.paused) set({isPlaying: true, currentTime: audio.currentTime});
+        });
+        audio.addEventListener("pause", () => {
+            if (audio.paused && !audio.ended && !get().isScrubbing) {
+                set({isPlaying: false, isLoading: false, currentTime: audio.currentTime});
+            }
+        });
         audio.addEventListener("error", () => set({isLoading: false, error: true, isPlaying: false}));
         audio.addEventListener("ended", onEnded);
     };
@@ -189,7 +219,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const play = (track: PlayableTrack, queue?: PlayableTrack[]) => {
         ensureInitialized();
 
-        const nextQueue = queue && queue.length > 0 ? queue : [track];
+        const nextQueue = uniqueTracks(queue && queue.length > 0 ? queue : [track]);
+        if (!nextQueue.some((item) => item.id === track.id)) nextQueue.push(track);
         set({queue: nextQueue});
         loadAndPlay(track);
     };
@@ -197,13 +228,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const toggle = (track: PlayableTrack, queue?: PlayableTrack[]) => {
         ensureInitialized();
 
-        if (get().currentTrack?.id === track.id) {
-            if (get().isPlaying) {
-                audioEngine.pause();
-            } else {
-                audioEngine.play();
-                set({isOpen: true});
-            }
+        if (get().currentTrack?.id === track.id && get().currentTrack?.src === track.src) {
+            togglePlay();
             return;
         }
 
@@ -261,9 +287,27 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         const {currentTrack, isPlaying} = get();
         if (!currentTrack) return;
 
-        if (isPlaying) {
-            audioEngine.pause();
+        if (get().isScrubbing) {
+            wasPlayingBeforeScrub = !wasPlayingBeforeScrub;
+            set({isPlaying: wasPlayingBeforeScrub});
             return;
+        }
+
+        if (isPlaying) {
+            // Capture the element's real position before the fade-out starts so
+            // the progress bar does not snap back to the stale store value while
+            // the pause event is still pending.
+            const pausedAt = audioEngine.getCurrentTime();
+            audioEngine.pause();
+            wasPlayingBeforeScrub = false;
+            set({isPlaying: false, isLoading: false, currentTime: pausedAt});
+            return;
+        }
+
+        set({isOpen: true});
+        if (get().error) {
+            audioEngine.load(currentTrack.src, true);
+            set({currentTime: 0, duration: 0, isLoading: true});
         }
 
         // A paused track can already be at its end (for example after a seek).
@@ -273,7 +317,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             return;
         }
 
-        audioEngine.play();
+        startPlayback();
     };
 
     const seek = (time: number) => {
@@ -282,8 +326,10 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     };
 
     const beginScrub = () => {
-        wasPlayingBeforeScrub = !audioEngine.getAudio().paused;
-        set({isScrubbing: true});
+        if (get().isScrubbing || !get().currentTrack) return;
+        wasPlayingBeforeScrub = get().isPlaying;
+        set({isScrubbing: true, isLoading: false});
+        audioEngine.pause();
     };
 
     const endScrub = (time?: number) => {
@@ -291,7 +337,6 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
 
         const audio = audioEngine.getAudio();
         const duration = getMediaDuration(audio);
-        const wasEnded = audio.ended;
         const wasPlaying = wasPlayingBeforeScrub;
         wasPlayingBeforeScrub = false;
 
@@ -307,12 +352,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             const appliedTime = audioEngine.seekToEnd();
             set({currentTime: appliedTime});
 
-            // The track may have ended while the user was still holding the
-            // drag. That `ended` event was ignored, and seeking to the same
-            // position will not fire another one.
-            if (wasEnded && wasPlaying) {
-                onEnded();
-            }
+            if (wasPlaying) advanceFromEnd(false);
+            else set({isPlaying: false});
             return;
         }
 
@@ -320,20 +361,21 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             seek(time);
         }
 
-        // Playback stops when the media ends mid-drag. If it was playing when
-        // the drag started, resume from the position the user picked.
-        if (wasPlaying && audio.paused && !audio.ended) {
-            audioEngine.play();
+        // `pause()` fades out before actually pausing, so the element may still
+        // be playing here. Calling play() both resumes a paused element and
+        // cancels a pending fade-out pause.
+        if (wasPlaying && !audio.ended) {
+            startPlayback();
         }
     };
 
     const cancelScrub = () => {
-        wasPlayingBeforeScrub = false;
         if (!get().isScrubbing) return;
-        set({isScrubbing: false});
+        endScrub(audioEngine.getCurrentTime());
     };
 
     const setVolume = (volume: number) => {
+        if (!Number.isFinite(volume)) return;
         const next = Math.min(1, Math.max(0, volume));
         const muted = next === 0;
 
@@ -367,11 +409,12 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const toggleQueue = () => set({isQueueOpen: !get().isQueueOpen});
 
     const addToQueue = (track: PlayableTrack) => {
+        if (get().queue.some((item) => item.id === track.id)) return;
         set({queue: [...get().queue, track]});
     };
 
     const removeFromQueue = (id: string) => {
-        const {queue, currentTrack} = get();
+        const {queue, currentTrack, isPlaying} = get();
         const index = queue.findIndex((track) => track.id === id);
         if (index === -1) return;
 
@@ -386,6 +429,10 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
                 isOpen: false,
                 currentTime: 0,
                 duration: 0,
+                isLoading: false,
+                error: false,
+                isScrubbing: false,
+                isQueueOpen: false,
             });
             return;
         }
@@ -393,15 +440,17 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         if (currentTrack?.id === id) {
             const nextTrack = nextQueue[Math.min(index, nextQueue.length - 1)];
             set({queue: nextQueue});
-            loadAndPlay(nextTrack);
+            loadAndPlay(nextTrack, isPlaying);
         } else {
             set({queue: nextQueue});
         }
     };
 
     const close = () => {
+        const pausedAt = audioEngine.getCurrentTime();
         audioEngine.pause();
-        set({isPlaying: false, isOpen: false});
+        wasPlayingBeforeScrub = false;
+        set({isPlaying: false, isOpen: false, isLoading: false, isScrubbing: false, isQueueOpen: false, currentTime: pausedAt});
     };
 
     const open = () => set({isOpen: true});

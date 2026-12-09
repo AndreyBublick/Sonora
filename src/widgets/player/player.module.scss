@@ -1,11 +1,91 @@
 .bar {
     padding-top: 8px;
+    padding-bottom: env(safe-area-inset-bottom);
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 1030;
+    z-index: 1019;
     background: var(--gray-800);
     border-top: 1px solid var(--gray-600);
     color: var(--gray-100);
+}
+
+.mobileBar {
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+}
+
+.mobileRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+}
+
+.mobileTrack {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    border-radius: 8px;
+
+    &:focus-visible {
+        outline: 2px solid var(--gray-100);
+        outline-offset: 3px;
+    }
+}
+
+.mobileControls {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.mobileControl {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--gray-600);
+    color: var(--gray-100);
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -5px -4px;
+    }
+
+    &:hover {
+        background: var(--gray-400);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--gray-100);
+        outline-offset: 3px;
+    }
+
+    &:active {
+        transform: scale(0.95);
+    }
+}
+
+.mobileProgress {
+    margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+    .mobileBar {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .mobileRow {
+        gap: 8px;
+    }
+
+    .mobileControls {
+        gap: 8px;
+    }
 }

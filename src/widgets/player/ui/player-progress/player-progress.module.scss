@@ -1,5 +1,8 @@
 .time {
+    flex: 0 0 auto;
     font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     @media (max-width: 1200px) {
         font-size: 16px;
     }
@@ -13,7 +16,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
     height: 33px;
     cursor: pointer;
@@ -31,6 +34,17 @@
     height: 100%;
 }
 
+.mobileWave {
+    height: 13px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -6px 0;
+    }
+
+}
+
 .barsPlayed {
     position: absolute;
     inset: 0;
@@ -41,7 +55,7 @@
 .bar,
 .barPlayed {
     flex: 1 1 0;
-    min-width: 1px;
+    min-width: 4px;
     max-width: 4.65px;
     border-radius: 999px;
 }

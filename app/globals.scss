@@ -180,6 +180,14 @@ html {
   overflow-x: clip;
 }
 
+html.overlay-page-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 body {
   min-height: 100dvh;
   display: flex;
