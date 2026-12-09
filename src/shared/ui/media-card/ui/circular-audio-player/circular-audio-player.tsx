@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import {CircularAudioPlayerProps} from "./circular-audio-player.props";
 import Image from "next/image";
 import {PauseIcon, PlayIcon} from "@radix-ui/react-icons";
+import styles from "./circular-audio-player.module.scss";
 
 export const CircularAudioPlayer = ({ cover, fallbackCover, onLoadMedia, size = 50, isCircle=true, isHovered=false, playback }: CircularAudioPlayerProps) => {
     const [isOverLocal, setIsOverLocal] = useState(false);
@@ -88,11 +89,11 @@ export const CircularAudioPlayer = ({ cover, fallbackCover, onLoadMedia, size = 
                         style={{padding: size * 0.28, opacity: isOver ? 1 : 0, color: "white", background: "transparent", zIndex: 1 }}
                         aria-label={playing ? "Pause" : "Play"}
                     >
-                        {showSpinner && <div className="spinner-border" />}
+                        {showSpinner && <span aria-hidden="true" className={`spinner-border position-absolute ${styles.spinner}`} />}
                         {hasError && (
                             <span style={{ color: "var(--danger)", fontSize: size * 0.65, fontWeight: 700 }}>!</span>
                         )}
-                        {!showSpinner && !hasError && (playing
+                        {!hasError && (playing
                                 ? <PauseIcon width={size * 0.4} height={size * 0.4} />
                                 : <PlayIcon width={size * 0.4} height={size * 0.4} />
                         )}
