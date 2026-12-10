@@ -5,12 +5,14 @@ import {useMediaQuery} from "@/src/shared/lib";
 import {usePlayerStore} from "@/src/entities/track";
 import {PlayerProps} from "./player.props";
 import styles from "./player.module.scss";
+import {useSyncPlayerBarHeight} from "./lib";
 import {PlayerTrackInfo} from "./ui/player-track-info";
 import {PlayerControls} from "./ui/player-controls";
 import {PlayerProgress} from "./ui/player-progress";
 import {PlayerUtilities} from "./ui/player-utilities";
 import {PlayerFullscreen} from "./ui/player-fullscreen";
 import {PlayerQueue} from "./ui/player-queue";
+import {PlayerActionsMenu} from "./ui/player-actions-menu";
 import {PlayerIconButton} from "./ui/player-icon-button";
 import {PlayIcon, PauseIcon, PrevIcon, NextIcon} from "./ui/player-icons";
 
@@ -27,22 +29,7 @@ export const Player = ({}: PlayerProps) => {
     const barRef = useRef<HTMLDivElement>(null);
     const isVisible = isOpen && Boolean(currentTrack);
 
-    useEffect(() => {
-        if (!isVisible || !barRef.current) return;
-        const previousPadding = document.body.style.paddingBottom;
-        const basePadding = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
-        const bar = barRef.current;
-        const updatePadding = () => {
-            document.body.style.paddingBottom = `${basePadding + bar.getBoundingClientRect().height}px`;
-        };
-        const observer = new ResizeObserver(updatePadding);
-        observer.observe(bar);
-        updatePadding();
-        return () => {
-            observer.disconnect();
-            document.body.style.paddingBottom = previousPadding;
-        };
-    }, [isVisible, isMobile]);
+    useSyncPlayerBarHeight(barRef, isVisible, isMobile);
 
     useEffect(() => usePlayerStore.subscribe((state) => {
         if (!state.isOpen || !state.currentTrack) setExpanded(false);
@@ -94,6 +81,8 @@ export const Player = ({}: PlayerProps) => {
                                 className={styles.mobileControl}
                             />
                         </div>
+
+                        <PlayerActionsMenu onExpand={() => setExpanded(true)} />
                     </div>
                     <div className={styles.mobileProgress}>
                         <PlayerProgress mobile />

@@ -6,6 +6,10 @@
     right: 0;
     bottom: 0;
     z-index: 1019;
+    @media (min-width: 1551px) {
+        right: auto;
+        width: calc(100% - var(--player-bar-inset, 0px));
+    }
     background: var(--gray-800);
     border-top: 1px solid var(--gray-600);
     color: var(--gray-100);
