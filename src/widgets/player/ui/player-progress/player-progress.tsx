@@ -10,7 +10,7 @@ const BAR_COUNT = 72;
 const MIN_BAR_WIDTH = 4;
 const BAR_GAP = 2;
 
-export const PlayerProgress = ({ compact = false, mobile = false }: PlayerProgressProps) => {
+export const PlayerProgress = ({ compact = false, mobile = false, fullscreen = false }: PlayerProgressProps) => {
     const isTablet = useMediaQuery({maxWidth:1200})
 
     const { barRef, playedRef, lineRef, dragging, displayTime, duration, currentTrackId, sliderProps } =
@@ -57,11 +57,11 @@ export const PlayerProgress = ({ compact = false, mobile = false }: PlayerProgre
 
     return (
         <div className={`d-flex align-items-center ${isTablet ? 'gap-3' :"gap-4"} w-100`} style={{ }}>
-            {!mobile && <span className={styles.time}>{formatTime(displayTime)}</span>}
+            {!mobile && !fullscreen && <span className={styles.time}>{formatTime(displayTime)}</span>}
 
             <div
                 ref={barRef}
-                className={`${styles.wave} ${mobile ? styles.mobileWave : ""}`}
+                className={`${styles.wave} ${mobile ? styles.mobileWave : ""} ${fullscreen ? styles.fullscreenWave : ""}`}
                 data-dragging={dragging}
                 {...sliderProps}
             >
@@ -74,7 +74,7 @@ export const PlayerProgress = ({ compact = false, mobile = false }: PlayerProgre
                 </div>
             </div>
 
-            {!mobile && <span className={`${styles.time} ${styles.timeEnd}`}>{formatTime(duration)}</span>}
+            {!mobile && !fullscreen && <span className={`${styles.time} ${styles.timeEnd}`}>{formatTime(duration)}</span>}
         </div>
     );
 };

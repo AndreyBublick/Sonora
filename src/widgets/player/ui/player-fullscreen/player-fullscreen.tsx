@@ -1,69 +1,94 @@
 'use client';
 
+import {useState} from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {usePlayerStore} from "@/src/entities/track";
+import {useMobileNavState} from "@/src/shared/model";
+import {LikeButton} from "@/src/features/like";
 import {PlayerCover} from "../player-cover";
 import {PlayerFullscreenProps} from "./player-fullscreen.props";
-import {PlayerControls} from "../player-controls";
+import {PlayerFullscreenControls} from "../player-fullscreen-controls";
 import {PlayerProgress} from "../player-progress";
-import {PlayerUtilities} from "../player-utilities";
-import {CloseIcon} from "../player-icons";
+import {BackIcon, MenuIcon} from "../player-icons";
 import {PlayerIconButton} from "../player-icon-button";
 import styles from "./player-fullscreen.module.scss";
 
 export const PlayerFullscreen = ({ open, onClose }: PlayerFullscreenProps) => {
     const currentTrack = usePlayerStore((s) => s.currentTrack);
+    const { open: openNavigation } = useMobileNavState();
+
+    // Local like overrides keep the icon optimistic; keyed by track id so the
+    // state resets naturally when another track starts playing.
+    const [likedOverrides, setLikedOverrides] = useState<Record<string, boolean>>({});
 
     if (!currentTrack) return null;
+
+    const liked = likedOverrides[currentTrack.id] ?? Boolean(currentTrack.liked);
 
     return (
         <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
             <Dialog.Portal>
-                <Dialog.Overlay className={styles.backdrop} />
-                <Dialog.Content className={styles.overlay} aria-describedby={undefined}>
-                    <div className={styles.header}>
+                <Dialog.Overlay className={styles.backdrop}>
+                    {currentTrack.cover && (
+                        <div
+                            className={styles.backdropImage}
+                            style={{ backgroundImage: `url("${currentTrack.cover}")` }}
+                        />
+                    )}
+                    <div className={styles.backdropScrim} />
+                </Dialog.Overlay>
+
+                <Dialog.Content className={styles.panel} aria-describedby={undefined}>
+                    <header className={styles.header}>
                         <Dialog.Close asChild>
                             <PlayerIconButton
                                 label="Close"
-                                icon={CloseIcon}
+                                icon={BackIcon}
                                 iconSize={24}
                                 style={{ color: "var(--gray-100)" }}
                             />
                         </Dialog.Close>
-                    </div>
 
-                    <div className={styles.content}>
                         <Dialog.Title asChild>
-
-                            <span className={`fw-semibold`} style={{ fontSize:18}}>Now Playing</span>
+                            <span className={styles.title}>Music</span>
                         </Dialog.Title>
 
-                        <div className={styles.cover}>
-                            <PlayerCover src={currentTrack.cover} alt={currentTrack.title} className="rounded-3" />
-                        </div>
-
-                        <div className="text-center d-flex flex-column gap-2" style={{ maxWidth: 420, minWidth: 0 }}>
-                            <div className="text-truncate fw-bold" style={{ fontSize: 20, color: "var(--gray-100)" }}>
-                                {currentTrack.title}
-                            </div>
-                            {currentTrack.artist && (
-                                <div className="text-truncate fs-6" style={{ color: "var(--gray-200)" }}>
-                                    {currentTrack.artist}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="w-100" style={{ maxWidth: 420 }}>
-                            <PlayerProgress />
-                        </div>
-
-                        <PlayerControls size={56} />
-
-                        <PlayerUtilities
-                            justify="between"
-                            className="w-100 justify-content-between"
-                            style={{ maxWidth: 420, flex: "none" }}
+                        <PlayerIconButton
+                            label="Menu"
+                            icon={MenuIcon}
+                            iconSize={24}
+                            onClick={openNavigation}
+                            style={{ color: "var(--gray-100)" }}
                         />
+                    </header>
+
+                    <div className={styles.content}>
+                        <div className={styles.cover}>
+                            <PlayerCover src={currentTrack.cover} alt={currentTrack.title} className="rounded-4" />
+                        </div>
+
+                        <div className={styles.meta}>
+                            <div className={styles.metaText}>
+                                <div className={styles.trackTitle}>{currentTrack.title}</div>
+                                {currentTrack.artist && (
+                                    <div className={styles.trackArtist}>{currentTrack.artist}</div>
+                                )}
+                            </div>
+
+                            <LikeButton
+                                trackId={currentTrack.id}
+                                liked={liked}
+                                onToggle={(next) =>
+                                    setLikedOverrides((prev) => ({...prev, [currentTrack.id]: next}))
+                                }
+                            />
+                        </div>
+
+                        <div className={styles.wave}>
+                            <PlayerProgress fullscreen />
+                        </div>
+
+                        <PlayerFullscreenControls />
                     </div>
                 </Dialog.Content>
             </Dialog.Portal>
