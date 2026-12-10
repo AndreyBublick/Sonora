@@ -180,12 +180,19 @@ html {
   overflow-x: clip;
 }
 
+html.overlay-page-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   min-width: 280px;
-  overflow-x: hidden;
   overflow-x: clip;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -194,29 +201,48 @@ body {
 }
 
 html body[data-scroll-locked] {
-  overflow: clip;
+  overflow: clip !important;
+}
+
+html:has(body[data-scroll-locked]) {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Custom scrollbar */
 
+.custom-scroll,
+.custom-scroll-x,
+.custom-scroll-y,
 .custom-y-scroll {
   scrollbar-width: thin;                 /* Firefox */
-  scrollbar-color: var(--surface-700, darkviolet) transparent;
+  scrollbar-color: var(--surface-700, darkviolet) transparent; /* Firefox + modern Chromium */
   scroll-behavior: smooth;
 }
 
-/* WebKit: Chrome / Edge / Safari / Opera */
+/* WebKit / Blink: Chrome, Edge, Safari, Opera */
+.custom-scroll::-webkit-scrollbar,
 .custom-y-scroll::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
+.custom-scroll-x::-webkit-scrollbar { height: 10px; }
+.custom-scroll-y::-webkit-scrollbar { width: 10px; }
+
+.custom-scroll::-webkit-scrollbar-track,
+.custom-scroll-x::-webkit-scrollbar-track,
+.custom-scroll-y::-webkit-scrollbar-track,
 .custom-y-scroll::-webkit-scrollbar-track {
   background: transparent;
   border-radius: 999px;
 }
 
+.custom-scroll::-webkit-scrollbar-thumb,
+.custom-scroll-x::-webkit-scrollbar-thumb,
+.custom-scroll-y::-webkit-scrollbar-thumb,
 .custom-y-scroll::-webkit-scrollbar-thumb {
+  background: var(--surface-700, darkviolet);
   background: color-mix(in srgb, var(--surface-700, darkviolet) 55%, transparent);
   border-radius: 999px;
   border: 2px solid transparent;
@@ -224,11 +250,17 @@ html body[data-scroll-locked] {
   transition: background 0.2s ease;
 }
 
+.custom-scroll::-webkit-scrollbar-thumb:hover,
+.custom-scroll-x::-webkit-scrollbar-thumb:hover,
+.custom-scroll-y::-webkit-scrollbar-thumb:hover,
 .custom-y-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--surface-700, darkviolet);
   background-clip: padding-box;
 }
 
+.custom-scroll::-webkit-scrollbar-corner,
+.custom-scroll-x::-webkit-scrollbar-corner,
+.custom-scroll-y::-webkit-scrollbar-corner,
 .custom-y-scroll::-webkit-scrollbar-corner {
   background: transparent;
 }

@@ -5,8 +5,8 @@ import {DataTable} from "@/src/shared/ui/data-table";
 import styles from "./trending-songs-section.module.scss";
 import {SectionTitle, UiButton} from "@/src/shared/ui";
 import {PlusIcon} from "@radix-ui/react-icons";
-import {useMediaQuery} from "@/src/shared/lib";
-import {MediaElement} from "@/src/shared/ui/media-element";
+import {formatTime, useMediaQuery} from "@/src/shared/lib";
+import {PlayableMedia, toPlayableTracks, useRegisterPlayableTracks} from "@/src/entities/track";
 import {LikeButton} from "@/src/features/like";
 import {useTrendingSongsSection} from "./lib/use-trending-songs-section";
 
@@ -16,6 +16,8 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
     const isMobile = useMediaQuery({maxWidth:991});
     const isTablet = useMediaQuery({maxWidth:1150});
     const {isLoading, items, overElementId, onLeaveHandler, onEnterHandler} = useTrendingSongsSection()
+
+    useRegisterPlayableTracks(toPlayableTracks(items));
 
     const title = <SectionTitle style={{/*...(isTablet ? {paddingTop:0, paddingBottom:0, lineHeight:0,} : {}),  marginLeft: isMobile ? '-45px' : isTablet ? '-50px' : 0*/}}>
         Trending
@@ -31,7 +33,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
             { title}
 
             {/* Table */}
-            <div style={{overflowY: "clip", marginBottom:10, marginTop: isMobile ? '-20px' : '-30px'}} className={`w-100 overflow-x-auto custom-y-scroll`}>
+            <div style={{overflowY: "clip", marginBottom:10, marginTop: isMobile ? '-20px' : '-30px'}} className={`w-100 overflow-x-auto custom-scroll-x`}>
 
             <DataTable
                 className={styles["trending-songs-table"]}
@@ -70,7 +72,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                                 <div style={{ flexShrink: 0, width: isSmallMobile ? 45 : 58, height: isSmallMobile ? 45 : 58, borderRadius:5, transform: "scale(1.035)",}}
                                      className={`overflow-hidden position-relative`}>
 
-                                  <MediaElement isHovered={overElementId === track.id} sizePlayElement={35} type={'audio'} cover={cover} src={src} backgroundColor={'var(--gray-500)'} className={''} style={{
+                                  <PlayableMedia isHovered={overElementId === track.id} size={35} cover={cover} src={src} backgroundColor={'var(--gray-500)'} className={''} style={{
                                       borderRadius: 5,
                                   }} />
                                 </div>
@@ -141,8 +143,6 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                         },
 // classNameTh:'d-flex justify-content-center align-items-end',
                         render: (track) => {
-                            const m = Math.floor(track.duration / 60);
-                            const s = Math.floor(track.duration % 60);
                             return <div className={`d-flex align-items-center justify-content-end ${isSmallMobile ? 'gap-2' : 'gap-3'} `} style={{
                                 paddingLeft:isMobile ? 10 : 0,
                                 paddingRight:isMobile? 10 : isTablet ? 20 : 32}} >
@@ -155,7 +155,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                             <span className={`d-inline-flex`} style={{
                                 fontSize: isSmallMobile ? 12 : '',
                             }}>
-                               { `${m}:${s.toString().padStart(2, "0")}`}
+                               {formatTime(track.duration)}
                             </span>
                             </div>
                         },

@@ -1,0 +1,97 @@
+.trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--gray-100);
+    cursor: pointer;
+
+    &[data-state="open"] {
+        background: var(--gray-700);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--gray-100);
+        outline-offset: 2px;
+    }
+}
+
+.content {
+    width: 200px;
+    min-width: 200px;
+    padding: 6px;
+    border: 1px solid var(--gray-600);
+    border-radius: 12px;
+    background: var(--gray-800);
+    z-index: 1400;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+
+    /* Radix exposes the space left around the trigger; clamp the menu to it instead of clipping. */
+    max-height: var(--radix-dropdown-menu-content-available-height, calc(100vh - 120px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--gray-500) transparent;
+
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: var(--gray-500);
+    }
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--gray-100);
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+
+    &[data-highlighted] {
+        background: var(--gray-700);
+    }
+
+    &[data-disabled] {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+.label {
+    flex: 1 1 auto;
+    text-align: left;
+}
+
+.check {
+    display: inline-flex;
+    color: var(--gray-100);
+}
+
+.hint {
+    font-size: 12px;
+    color: var(--gray-300);
+}
+
+.separator {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--gray-600);
+}
+
+.volume {
+    padding: 8px;
+}

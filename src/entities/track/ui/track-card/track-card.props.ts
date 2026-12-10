@@ -10,4 +10,5 @@ export type TrackCardProps =  {
     trackId: string
     liked?: boolean
     likesCount?: number
+    duration?: number
 }

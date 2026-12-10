@@ -1,0 +1,30 @@
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: clamp(12px, 4vw, 24px);
+}
+
+.play {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--gray-100);
+    color: var(--gray-900);
+    transition: transform 0.15s ease, background-color 0.2s ease;
+
+    &:hover {
+        background: var(--gray-200);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--gray-100);
+        outline-offset: 4px;
+    }
+
+    &:active {
+        transform: scale(0.95);
+    }
+}

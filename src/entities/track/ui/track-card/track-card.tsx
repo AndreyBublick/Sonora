@@ -1,31 +1,24 @@
 import type {TrackCardProps} from "./track-card.props";
 import {MediaCard} from "@/src/shared/ui/media-card";
-import {ReactNode, useMemo, useState} from "react";
-import {LikeButton} from "@/src/features/like";
+import {PlayableMedia} from "../playable-media";
+import {formatTime} from "@/src/shared/lib/utils";
+import {ReactNode, useMemo} from "react";
 
 const TYPE = 'audio'
 
-const formatDuration = (sec: number | null) => {
-    if (sec == null || !isFinite(sec)) return "--:--";
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return `${m}:${s.toString().padStart(2, "0")}`;
-};
-
-export const TrackCard = ({title, cover, meta, type, src, ratio="1.035 / 1", trackId, liked, likesCount}: TrackCardProps) => {
-
-    const [mediaMeta, setMediaMeta] = useState<Record<string, unknown>>({duration: null})
+export const TrackCard = ({title, cover, meta, type, src, ratio="1.035 / 1", trackId, duration}: TrackCardProps) => {
 
     const metaAttributes = useMemo(()=>{
-        return Object.entries({...(meta ?? {}), ...(mediaMeta ?? {})})
-    },[meta, mediaMeta])
-
+        const entries: Record<string, unknown> = { ...(meta ?? {}) };
+        if (typeof duration === "number") entries.duration = duration;
+        return Object.entries(entries);
+    },[meta, duration])
 
     if(type.includes(TYPE)) {
         return (
             <MediaCard>
                 <MediaCard.Body>
-                    <MediaCard.MediaElement ratio={ratio} cover={cover} src={src} type={TYPE} onLoadMedia={setMediaMeta}/>
+                    <PlayableMedia ratio={ratio} cover={cover} src={src} />
 
                     <MediaCard.Title>{title}</MediaCard.Title>
                     <MediaCard.Meta>
@@ -36,7 +29,7 @@ export const TrackCard = ({title, cover, meta, type, src, ratio="1.035 / 1", tra
                                 style={{ minWidth: 0, maxWidth: "68%" }}
                             >
             {key === "duration"
-                ? formatDuration(typeof value === "number" ? value : null)
+                ? formatTime(typeof value === "number" ? value : null)
                 : (value as ReactNode)}
         </span>
                         ))}
