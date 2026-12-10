@@ -48,7 +48,7 @@ export const MediaElement = ({
 
             audio: () =>
                 (props.type === "audio") && props.src ? ( <div className={shapeClass} style={style}>
-                        <CircularAudioPlayer isHovered={isHovered} size={props.sizePlayElement} onLoadMedia={props.onLoadMedia} src={props.src} cover={props.cover} fallbackCover={renderPlaceholder()} />
+                        <CircularAudioPlayer isHovered={isHovered} size={props.sizePlayElement} onLoadMedia={props.onLoadMedia} cover={props.cover} fallbackCover={renderPlaceholder()} playback={props.playback} />
                     </div>
                 ) : null,
 

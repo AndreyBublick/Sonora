@@ -4,6 +4,15 @@ import {CSSProperties, ReactNode} from "react";
 
 export type OnLoadMedia = (media:Record<string, unknown>)=>void
 
+export type AudioPlayback = {
+    isPlaying: boolean;
+    isLoading?: boolean;
+    hasError?: boolean;
+    progress?: number;
+    duration?: number;
+    onToggle: () => void;
+}
+
 type BaseProps = {
     shape?: "square" | "circle";
     children?: ReactNode;
@@ -36,6 +45,7 @@ export type MediaElementProps =
     cover?:string;
     onLoadMedia?:OnLoadMedia
     sizePlayElement?:number
+    playback?: AudioPlayback
 }
 & BaseProps
     | {

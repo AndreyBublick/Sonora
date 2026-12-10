@@ -1,19 +1,19 @@
 'use client'
 import type {MobileSidebarProps} from "./mobile-sidebar.props";
-import {useState} from "react";
 import {Logo, UiButton} from "@/src/shared/ui";
 import {Cross2Icon, TextAlignJustifyIcon} from "@radix-ui/react-icons";
 import * as Dialog from "@radix-ui/react-dialog";
 import styles from "./mobile-sidebar.module.scss";
 import {SidebarContent, useSidebarNavigation} from "@/src/widgets/sidebar";
+import {useMobileNavState} from "@/src/shared/model";
 
 export const MobileSidebar = ({}: MobileSidebarProps) => {
 
-    const [open, setOpen] = useState(false);
+    const {isOpen, open, close} = useMobileNavState();
     const navigationItems = useSidebarNavigation()
 
     return (
-        <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Root open={isOpen} onOpenChange={(next) => next ? open() : close()}>
             <Dialog.Trigger asChild>
                 <UiButton variant={'outline-primary'}
                           type="button"
@@ -27,10 +27,10 @@ export const MobileSidebar = ({}: MobileSidebarProps) => {
             <Dialog.Portal>
                 <Dialog.Overlay className={styles.overlay}/>
 
-                <Dialog.Content className={`d-lg-none ${styles.content}`}>
+                <Dialog.Content className={styles.content}>
                     <div
                         className={`d-flex align-items-center justify-content-between px-3 py-2 border border-bottom-secondary border-bottom-1`}>
-                        <Dialog.Title asChild onClick={() => setOpen(false)}>
+                        <Dialog.Title asChild onClick={close}>
                             <Logo className={'fw-bold'} title={'Sonora'} />
                         </Dialog.Title>
 
@@ -50,7 +50,7 @@ export const MobileSidebar = ({}: MobileSidebarProps) => {
                         <SidebarContent
                             logo={""}
                             navigationItems={navigationItems}
-                            onNavigate={() => setOpen(false)}
+                            onNavigate={close}
                         />
                     </div>
                 </Dialog.Content>

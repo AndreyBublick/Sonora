@@ -4,8 +4,9 @@ import "./globals.scss";
 import {ReactNode} from "react";
 import {QueryProvider, RouterProvider} from "@/src/app/providers";
 import {Toaster} from "sonner";
-import {Footer, RightRailProvider} from "@/src/widgets";
+import {Footer, Player, RightRailProvider} from "@/src/widgets";
 import {ClientOnlyBoundary} from "@/src/shared/ui";
+import {PageScrollbar} from "@/src/shared/ui/page-scrollbar";
 
 export const metadata: Metadata = {
     title: "Sonora",
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <html lang="en" data-bs-theme="dark" className="custom-scroll">
         <body style={{ minHeight: "100dvh" }}>
         <ClientOnlyBoundary>
+        <PageScrollbar />
 
         <QueryProvider>
             <RouterProvider>
@@ -24,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
                 </RightRailProvider>
                 <Footer />
+                <Player />
             </RouterProvider>
         </QueryProvider>
         <Toaster

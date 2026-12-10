@@ -1,1 +1,1 @@
-export type MobileSidebarProps = {}
+export type MobileSidebarProps = Record<string, never>;

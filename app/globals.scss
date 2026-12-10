@@ -180,12 +180,19 @@ html {
   overflow-x: clip;
 }
 
+html.overlay-page-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   min-width: 280px;
-  overflow-x: hidden;
   overflow-x: clip;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -194,7 +201,12 @@ body {
 }
 
 html body[data-scroll-locked] {
-  overflow: clip;
+  overflow: clip !important;
+}
+
+html:has(body[data-scroll-locked]) {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Custom scrollbar */

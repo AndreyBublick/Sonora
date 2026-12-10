@@ -1,0 +1,34 @@
+.scrollbar {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 10px;
+    z-index: 1020;
+    overflow-x: hidden;
+    overflow-y: scroll;
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-700) transparent;
+
+    &::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: var(--surface-700);
+        border: 2px solid transparent;
+        background-clip: padding-box;
+        border-radius: 999px;
+    }
+}
+
+.content {
+    width: 1px;
+    pointer-events: none;
+}
+
+:global(body[data-scroll-locked]) .scrollbar {
+    display: none;
+}

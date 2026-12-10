@@ -1,0 +1,111 @@
+.time {
+    flex: 0 0 auto;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    @media (max-width: 1200px) {
+        font-size: 16px;
+    }
+}
+
+.timeEnd {
+    text-align: right;
+}
+
+.wave {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 33px;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+}
+
+.bars,
+.barsPlayed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+}
+
+.mobileWave {
+    height: 13px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -6px 0;
+    }
+
+}
+
+.fullscreenWave {
+    height: 52px;
+}
+
+.barsPlayed {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    will-change: clip-path;
+}
+
+.bar,
+.barPlayed {
+    flex: 1 1 0;
+    min-width: 4px;
+    max-width: 4.65px;
+    border-radius: 999px;
+}
+
+.bar {
+    background: var(--gray-400);
+}
+
+.barPlayed {
+    background: var(--gray-100);
+}
+
+.wave:focus-visible {
+    outline: 2px solid var(--gray-300);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+.wave[data-dragging="true"] {
+    cursor: grabbing;
+}
+
+.line {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    flex: 0 0 auto;
+    background: var(--gray-600);
+    border-radius: 999px;
+    cursor: pointer;
+    touch-action: none;
+}
+
+/* Enlarged touch target without changing the visual thickness. */
+.line::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -8px;
+}
+
+.lineFill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--gray-100);
+    border-radius: 999px;
+    pointer-events: none;
+}

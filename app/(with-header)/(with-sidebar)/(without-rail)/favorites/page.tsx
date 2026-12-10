@@ -2,11 +2,13 @@
 
 import {LikeButton} from "@/src/features/like";
 import {DataTable, SectionTitle} from "@/src/shared/ui";
-import {MediaElement} from "@/src/shared/ui/media-element";
-import {useTracks} from "@/src/entities/track";
+import {formatTime} from "@/src/shared/lib";
+import {useTracks, toPlayableTracks, useRegisterPlayableTracks, PlayableMedia} from "@/src/entities/track";
 
 export default function FavoritesPage() {
     const { data:items=[], isLoading } = useTracks({ onlyLikedByMe: true });
+
+    useRegisterPlayableTracks(toPlayableTracks(items));
 
 
     return (
@@ -48,9 +50,8 @@ export default function FavoritesPage() {
                                             style={{ width: 58, height: 58, borderRadius: 5, transform: "scale(1.035)" }}
                                             className="overflow-hidden position-relative"
                                         >
-                                            <MediaElement
-                                                sizePlayElement={35}
-                                                type={"audio"}
+                                            <PlayableMedia
+                                                size={35}
                                                 cover={cover}
                                                 src={src}
                                                 backgroundColor={"var(--gray-500)"}
@@ -88,8 +89,6 @@ export default function FavoritesPage() {
                         {
                             header: "Time",
                             render: (track) => {
-                                const m = Math.floor(track.duration / 60);
-                                const s = Math.floor(track.duration % 60);
                                 return (
                                     <div className="d-flex align-items-center gap-3" style={{ paddingRight: 32 }}>
                                         {track.id && (
@@ -101,7 +100,7 @@ export default function FavoritesPage() {
                                             />
                                         )}
                                         <span className="d-inline-flex">
-                                            {`${m}:${s.toString().padStart(2, "0")}`}
+                                            {formatTime(track.duration)}
                                         </span>
                                     </div>
                                 );

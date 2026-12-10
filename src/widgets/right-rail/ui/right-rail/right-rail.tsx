@@ -1,9 +1,11 @@
 'use client';
 
+import {useRef} from 'react';
 import type {RightRailProps} from './right-rail.props';
 import styles from './right-rail.module.scss';
 import {useSidebarState} from '@/src/shared/model';
-import {useRightRailTarget} from '../../model/right-rail-context';
+import {useRightRailTarget} from '../../model';
+import {usePlayerBarInset} from '../../lib';
 import {clsx} from 'clsx';
 import {useMediaQuery} from '@/src/shared/lib';
 import {RightRailToggle} from '../right-rail-toggle';
@@ -32,9 +34,13 @@ const DesktopRightRail = ({
                           }: RightRailProps) => {
     const {isOpen, toggle} = useSidebarState();
     const {setNode} = useRightRailTarget();
+    const railRef = useRef<HTMLElement>(null);
+
+    usePlayerBarInset(railRef);
 
     return (
         <aside
+            ref={railRef}
             className={clsx(
                 styles['rail'],
                 isOpen ? styles['rail-expanded'] : styles['rail-collapsed'],
