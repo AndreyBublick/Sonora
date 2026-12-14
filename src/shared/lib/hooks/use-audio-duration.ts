@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from "react";
 import {isValidDuration} from "@/src/shared/lib/utils";
+import {fetchAudioBlob} from "@/src/shared/lib/audio";
 
 const CACHE = new Map<string, number | null>();
 const PENDING_REQUESTS = new Map<string, Promise<number | null>>();
@@ -14,6 +15,8 @@ const probeAudioDuration = (src: string): Promise<number | null> => {
 
     const request = new Promise<number | null>((resolve) => {
         const audio = new Audio();
+        const controller = new AbortController();
+        let objectUrl: string | null = null;
         let settled = false;
 
         const finish = (duration: number | null) => {
@@ -21,11 +24,17 @@ const probeAudioDuration = (src: string): Promise<number | null> => {
             settled = true;
 
             window.clearTimeout(timeoutId);
+            controller.abort();
 
             audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
             audio.removeEventListener("error", handleError);
             audio.removeAttribute("src");
             audio.load();
+
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
 
             CACHE.set(src, duration);
             PENDING_REQUESTS.delete(src);
@@ -43,7 +52,17 @@ const probeAudioDuration = (src: string): Promise<number | null> => {
         audio.preload = "metadata";
         audio.addEventListener("loadedmetadata", handleLoadedMetadata);
         audio.addEventListener("error", handleError);
-        audio.src = src;
+
+        // Load through the same Blob path as the player: assigning the remote
+        // URL directly caches an S3 response without CORS headers, which later
+        // breaks the player's fetch with a missing Access-Control-Allow-Origin.
+        fetchAudioBlob(src, undefined, controller.signal)
+            .then((blob) => {
+                if (settled) return;
+                objectUrl = URL.createObjectURL(blob);
+                audio.src = objectUrl;
+            })
+            .catch(() => finish(null));
     });
 
     PENDING_REQUESTS.set(src, request);

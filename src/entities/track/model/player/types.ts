@@ -4,6 +4,7 @@ export type PlayableTrack = {
     artist?: string;
     cover?: string;
     src: string;
+    mimeType?: string;
     duration?: number;
     liked?: boolean;
     likesCount?: number;

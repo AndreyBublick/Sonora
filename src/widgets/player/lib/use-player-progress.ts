@@ -68,6 +68,12 @@ export const usePlayerProgress = () => {
         let frame = 0;
 
         const tick = () => {
+            const state = usePlayerStore.getState();
+            if (!state.isPlaying) {
+                applyProgress(state.currentTime);
+                return;
+            }
+
             applyProgress(getCurrentTime());
             frame = requestAnimationFrame(tick);
         };

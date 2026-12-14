@@ -1,9 +1,15 @@
 'use client';
 
+import {fetchAudioBlob} from '@/src/shared/lib/audio';
+
 // Single shared <audio> element that drives playback for the whole app.
 // Created lazily so it never runs during SSR.
 let audio: HTMLAudioElement | null = null;
 let currentSrc: string | null = null;
+let loadRequest = 0;
+let loadController: AbortController | null = null;
+let objectUrl: string | null = null;
+let objectUrlSrc: string | null = null;
 let playRequest = 0;
 let pauseRequest = 0;
 let targetVolume = 1;
@@ -154,7 +160,9 @@ const ensureOutput = (el: HTMLAudioElement) => {
 const ensureAudio = (): HTMLAudioElement => {
     if (!audio) {
         audio = new Audio();
-        audio.crossOrigin = 'anonymous';
+        // Do not enable CORS mode: S3 does not send CORS headers for media
+        // range requests, which makes the element reject the source. Tracks are
+        // loaded as same-origin Blobs instead, so CORS is never needed.
         audio.preload = 'auto';
         const el = audio;
         el.addEventListener('playing', () => startFade(el));
@@ -203,11 +211,18 @@ const fadeOutAndPause = (): Promise<void> => {
 
 const SEEK_END_GUARD_SECONDS = 0.05;
 
+const releaseObjectUrl = () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+    objectUrlSrc = null;
+};
+
 export const audioEngine = {
     getAudio: ensureAudio,
 
-    load(src: string, reload = false) {
+    async load(src: string, mimeType?: string, reload = false): Promise<boolean> {
         const el = ensureAudio();
+        const request = ++loadRequest;
         playRequest += 1;
         pauseRequest += 1; // cancel a pending fade-out pause
         pausing = false;
@@ -215,11 +230,35 @@ export const audioEngine = {
         // first play clicks when the pipeline switches to Web Audio.
         ensureOutput(el);
         prepareFade();
-        if (currentSrc !== src || reload || el.error) {
-            el.src = src;
-            currentSrc = src;
-        } else {
+
+        if (!reload && !el.error && currentSrc === src && objectUrlSrc === src && objectUrl) {
             el.currentTime = 0;
+            return true;
+        }
+
+        loadController?.abort();
+        const controller = new AbortController();
+        loadController = controller;
+
+        try {
+            const blob = await fetchAudioBlob(src, mimeType, controller.signal);
+            if (request !== loadRequest || controller.signal.aborted) return false;
+
+            releaseObjectUrl();
+            objectUrl = URL.createObjectURL(blob);
+            objectUrlSrc = src;
+            currentSrc = src;
+            el.src = objectUrl;
+            el.load();
+            return true;
+        } catch {
+            // A newer load superseded this one, or the download was cancelled.
+            if (request !== loadRequest || controller.signal.aborted) return false;
+
+            // Do not fall back to the remote URL: S3 serves no CORS headers for
+            // media requests, so assigning it would end in a NotSupportedError.
+            releaseObjectUrl();
+            return false;
         }
     },
 
@@ -229,6 +268,9 @@ export const audioEngine = {
         pausing = false;
         const el = ensureAudio();
         ensureOutput(el);
+        // A play request can arrive while a track is still being downloaded.
+        // Playing an element without a source rejects with NotSupportedError.
+        if (!el.src) return Promise.resolve();
         if (el.paused || el.ended) {
             prepareFade(); // silent start, ramp up once actually playing
         } else {
@@ -287,6 +329,13 @@ export const audioEngine = {
         setGain(0, el.paused ? 0 : FADE_OUT_TC);
         el.currentTime = duration;
         return duration;
+    },
+
+    // Remote src of the source that is actually attached to the element. While
+    // a new track is being downloaded it still reports the previous track, so
+    // the store can ignore events coming from the outgoing media.
+    getLoadedSrc() {
+        return currentSrc;
     },
 
     getCurrentTime() {

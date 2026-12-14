@@ -13,6 +13,7 @@ const buildSignature = (tracks: PlayableTrack[]) =>
                 track.title,
                 track.artist ?? "",
                 track.cover ?? "",
+                track.mimeType ?? "",
                 track.duration ?? "",
             ].join("|"),
         )

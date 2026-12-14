@@ -16,6 +16,7 @@ export const PlayableMedia = ({src, cover, size, ...mediaProps}: PlayableMediaPr
     const currentTime = usePlayerStore((state) => (getIsSameTrack(state, src) ? state.currentTime : 0));
     const duration = usePlayerStore((state) => (getIsSameTrack(state, src) ? state.duration : 0));
     const playBySrc = usePlayerStore((state) => state.playBySrc);
+    const getCurrentTime = usePlayerStore((state) => state.getCurrentTime);
 
     const {progress} = getPlaybackProgress(currentTime / duration, duration);
 
@@ -25,6 +26,7 @@ export const PlayableMedia = ({src, cover, size, ...mediaProps}: PlayableMediaPr
         hasError: isCurrent && error,
         progress,
         duration,
+        getCurrentTime: isCurrent ? getCurrentTime : undefined,
         onToggle: () => playBySrc(src),
     };
 

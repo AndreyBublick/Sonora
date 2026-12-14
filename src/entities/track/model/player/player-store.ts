@@ -32,6 +32,7 @@ const isSameTrack = (a: PlayableTrack, b: PlayableTrack) =>
     a.title === b.title &&
     a.artist === b.artist &&
     a.cover === b.cover &&
+    a.mimeType === b.mimeType &&
     a.duration === b.duration;
 
 const getMediaDuration = (audio: HTMLAudioElement) => {
@@ -76,6 +77,14 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     let wasPlayingBeforeScrub = false;
     let loadRequest = 0;
 
+    // True when the element already holds the source of the selected track.
+    // While a new track is downloading the element still has the previous
+    // source, and its events must not leak into the new track's state.
+    const isActiveSource = () => {
+        const track = get().currentTrack;
+        return Boolean(track) && audioEngine.getLoadedSrc() === track?.src;
+    };
+
     const startPlayback = () => {
         set({isPlaying: true, error: false});
         void audioEngine.play(() => set({isPlaying: false, isLoading: false, error: true}));
@@ -83,16 +92,14 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
 
     const loadAndPlay = async (track: PlayableTrack, shouldPlay = true) => {
         const request = ++loadRequest;
-        // Let the previous track fade out before swapping the source, otherwise
-        // the cut happens at full volume and produces a click.
-        await audioEngine.pauseAndWait();
-
-        if (request !== loadRequest) return;
-
         wasPlayingBeforeScrub = false;
+
+        // Apply the new track before the fade-out: the outgoing element keeps
+        // emitting events for a few milliseconds, and its position must never
+        // be shown on the freshly selected track.
         set({
             currentTrack: track,
-            isPlaying: false,
+            isPlaying: shouldPlay,
             isOpen: true,
             isLoading: true,
             error: false,
@@ -101,17 +108,36 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             isScrubbing: false,
         });
 
-        audioEngine.load(track.src);
+        // Let the previous track fade out before swapping the source, otherwise
+        // the cut happens at full volume and produces a click.
+        await audioEngine.pauseAndWait();
+
+        if (request !== loadRequest) return;
+
+        const loaded = await audioEngine.load(track.src, track.mimeType);
+
+        if (request !== loadRequest) return;
+
+        if (!loaded) {
+            set({isPlaying: false, isLoading: false, error: true});
+            return;
+        }
+
         const audio = audioEngine.getAudio();
         set({duration: getMediaDuration(audio), isLoading: audio.readyState < 3});
-        if (shouldPlay) startPlayback();
+
+        // The user may have paused the track while it was downloading.
+        if (shouldPlay && get().isPlaying) startPlayback();
+        else set({isPlaying: false, isLoading: false});
     };
 
     const restart = (shouldPlay = true) => {
         wasPlayingBeforeScrub = false;
         set({isScrubbing: false});
         audioEngine.seek(0);
-        if (shouldPlay) startPlayback();
+        // A track change may still be downloading, so starting now would play
+        // the previous track. The pending load starts playback when it is done.
+        if (shouldPlay && isActiveSource()) startPlayback();
         set({currentTime: 0});
     };
 
@@ -193,6 +219,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         const audio = audioEngine.getAudio();
 
         audio.addEventListener("timeupdate", () => {
+            if (!isActiveSource()) return;
             set({currentTime: audio.currentTime, duration: getMediaDuration(audio)});
         });
         audio.addEventListener("loadedmetadata", () => {
@@ -208,7 +235,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             if (!audio.paused) set({isPlaying: true, currentTime: audio.currentTime});
         });
         audio.addEventListener("pause", () => {
-            if (audio.paused && !audio.ended && !get().isScrubbing) {
+            if (audio.paused && !audio.ended && !get().isScrubbing && isActiveSource()) {
                 set({isPlaying: false, isLoading: false, currentTime: audio.currentTime});
             }
         });
@@ -294,20 +321,35 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         }
 
         if (isPlaying) {
-            // Capture the element's real position before the fade-out starts so
-            // the progress bar does not snap back to the stale store value while
-            // the pause event is still pending.
-            const pausedAt = audioEngine.getCurrentTime();
+            // While another track is still downloading the element holds the
+            // previous source, so its position must not be captured here. Keep
+            // `isLoading` set so a play click resumes the pending download.
+            const pausedAt = get().isLoading ? get().currentTime : audioEngine.getCurrentTime();
             audioEngine.pause();
             wasPlayingBeforeScrub = false;
-            set({isPlaying: false, isLoading: false, currentTime: pausedAt});
+            set({isPlaying: false, currentTime: pausedAt});
             return;
         }
 
         set({isOpen: true});
         if (get().error) {
-            audioEngine.load(currentTrack.src, true);
-            set({currentTime: 0, duration: 0, isLoading: true});
+            set({currentTime: 0, duration: 0, isLoading: true, isPlaying: true});
+            void audioEngine.load(currentTrack.src, currentTrack.mimeType, true).then((loaded) => {
+                if (!loaded) {
+                    set({isPlaying: false, isLoading: false, error: true});
+                    return;
+                }
+                if (get().isPlaying) startPlayback();
+                else set({isLoading: false});
+            });
+            return;
+        }
+
+        // The track is still downloading: only remember the play intent, the
+        // pending load starts playback as soon as the source is ready.
+        if (get().isLoading) {
+            set({isPlaying: true});
+            return;
         }
 
         // A paused track can already be at its end (for example after a seek).
