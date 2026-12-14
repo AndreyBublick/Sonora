@@ -27,11 +27,46 @@
     transition: opacity 0.35s ease;
     transform: translateZ(0);
   }
-}
 
-.scrolled::before {
-  opacity: 1;
-  border-radius: 0 0 8px 8px;
+  // Scroll state comes from useHeader as a data attribute: no React re-render involved.
+  &[data-scrolled="true"] {
+    padding-block: 0.5rem;
+
+    &::before {
+      opacity: 1;
+      border-radius: 0 0 8px 8px;
+    }
+  }
+
+  .left-slot {
+    flex: 1;
+
+    @media (min-width: 992px) {
+      min-width: 0;
+    }
+  }
+
+  .nav-list {
+    list-style: none;
+    min-width: 0;
+  }
+
+  // Nested under .header to outrank UiButton's .common padding reset.
+  .auth-button {
+    padding-block: 0.5rem;
+    padding-inline: 1.5rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    @media (max-width: 991px) {
+      padding-inline: 1rem;
+    }
+
+    @media (max-width: 429px) {
+      padding-inline: 0.5rem;
+      font-size: clamp(12px, 4.28vw, 16px);
+    }
+  }
 }
 
 .nav-wrapper {
