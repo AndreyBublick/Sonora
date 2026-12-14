@@ -1,6 +1,7 @@
 'use client';
 
 import {AudioPlayback, MediaElement} from "@/src/shared/ui/media-element";
+import {getPlaybackProgress} from "@/src/shared/lib/utils";
 import {PlayerStore, usePlayerStore} from "../../model/player";
 import {PlayableMediaProps} from "./playable-media.props";
 
@@ -16,11 +17,13 @@ export const PlayableMedia = ({src, cover, size, ...mediaProps}: PlayableMediaPr
     const duration = usePlayerStore((state) => (getIsSameTrack(state, src) ? state.duration : 0));
     const playBySrc = usePlayerStore((state) => state.playBySrc);
 
+    const {progress} = getPlaybackProgress(currentTime / duration, duration);
+
     const playback: AudioPlayback = {
         isPlaying: isCurrent && isPlaying,
         isLoading: isCurrent && isLoading,
         hasError: isCurrent && error,
-        progress: duration > 0 ? currentTime / duration : 0,
+        progress,
         duration,
         onToggle: () => playBySrc(src),
     };
