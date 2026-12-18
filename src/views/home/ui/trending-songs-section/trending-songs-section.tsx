@@ -46,9 +46,9 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                     // minWidth: "860px",
                     borderCollapse: 'separate',
                     borderSpacing: '0 16px',
-                    marginBottom: -8,
+                    marginBottom: -10,
                 }}
-                thStyles={{ whiteSpace: "nowrap" }}
+                thStyles={{ whiteSpace: "nowrap", ...(isMobile ? {transform: "translateY(10px)"} : {}) }}
                 keyExtractor={track => track.id}
                 columns={[
                     {
