@@ -2,6 +2,7 @@
 
 import {useEffect, useMemo, useState} from "react";
 import {formatTime, useMediaQuery} from "@/src/shared/lib";
+import {Skeleton} from "@/src/shared/ui/skeleton";
 import {buildWaveformBars, usePlayerProgress} from "../../lib";
 import {PlayerProgressProps} from "./player-progress.props";
 import styles from "./player-progress.module.scss";
@@ -13,7 +14,7 @@ const BAR_GAP = 2;
 export const PlayerProgress = ({ compact = false, mobile = false, fullscreen = false }: PlayerProgressProps) => {
     const isTablet = useMediaQuery({maxWidth:1200})
 
-    const { barRef, playedRef, lineRef, dragging, displayTime, duration, currentTrackId, sliderProps } =
+    const { barRef, playedRef, lineRef, dragging, displayTime, duration, isDurationLoading, currentTrackId, sliderProps } =
         usePlayerProgress();
     const [barCount, setBarCount] = useState(BAR_COUNT);
 
@@ -74,7 +75,15 @@ export const PlayerProgress = ({ compact = false, mobile = false, fullscreen = f
                 </div>
             </div>
 
-            {!mobile && !fullscreen && <span className={`${styles.time} ${styles.timeEnd}`}>{formatTime(duration)}</span>}
+            {!mobile && !fullscreen && (
+                isDurationLoading ? (
+                    <span className={`${styles.time} ${styles.timeEnd}`} aria-hidden="true">
+                        <Skeleton className={styles.timeSkeleton} />
+                    </span>
+                ) : (
+                    <span className={`${styles.time} ${styles.timeEnd}`}>{formatTime(duration)}</span>
+                )
+            )}
         </div>
     );
 };

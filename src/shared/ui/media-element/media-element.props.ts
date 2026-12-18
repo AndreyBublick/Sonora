@@ -10,6 +10,7 @@ export type AudioPlayback = {
     hasError?: boolean;
     progress?: number;
     duration?: number;
+    getCurrentTime?: () => number;
     onToggle: () => void;
 }
 
