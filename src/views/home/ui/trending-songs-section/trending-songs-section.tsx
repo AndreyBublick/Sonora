@@ -6,7 +6,7 @@ import styles from "./trending-songs-section.module.scss";
 import {SectionTitle, UiButton} from "@/src/shared/ui";
 import {PlusIcon} from "@radix-ui/react-icons";
 import {formatTime, useMediaQuery} from "@/src/shared/lib";
-import {PlayableMedia, toPlayableTracks, useRegisterPlayableTracks} from "@/src/entities/track";
+import {PlaybackScope, PlayableMedia, toPlayableTracks, useRegisterPlayableTracks} from "@/src/entities/track";
 import type {FlatTrack} from "@/src/entities/track";
 import {LikeButton} from "@/src/features/like";
 import {useTrendingSongsSection} from "./lib/use-trending-songs-section";
@@ -37,6 +37,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
             {/* Table */}
             <div style={{overflowY: "clip", marginBottom:10, marginTop: isMobile ? '-20px' : '-30px'}} className={`w-100 overflow-x-auto custom-scroll-x`}>
 
+            <PlaybackScope>
             <DataTable
                 className={styles["trending-songs-table"]}
                 onRowLeave={onLeaveHandler}
@@ -170,6 +171,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                 isLoading={isLoading}
                 emptyText="Нет треков"
             />
+            </PlaybackScope>
             </div>
 
             {/* View All */}

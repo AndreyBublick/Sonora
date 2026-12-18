@@ -8,3 +8,4 @@ export * from './lib/to-track-previews'
 export * from './lib/to-playable-track'
 export * from './lib/use-register-playable-tracks'
 export * from './api'
+export * from './model/contexts/playback-scope';

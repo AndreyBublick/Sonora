@@ -12,6 +12,7 @@ export type PlayableTrack = {
 
 export type PlayerState = {
     currentTrack: PlayableTrack | null;
+    playbackOwnerId: string | null;
     queue: PlayableTrack[];
     isPlaying: boolean;
     isOpen: boolean;

@@ -6,6 +6,7 @@ import type {PlayerState, PlayableTrack} from "./types";
 
 const initialState: PlayerState = {
     currentTrack: null,
+    playbackOwnerId: null,
     queue: [],
     isPlaying: false,
     isOpen: false,
@@ -50,7 +51,7 @@ export type PlayerStore = PlayerState & {
     registry: PlayableTrack[];
     registerTracks: (tracks: PlayableTrack[]) => void;
     unregisterTracks: (srcs: string[]) => void;
-    playBySrc: (src: string) => void;
+    playBySrc: (src: string, ownerId: string) => void;
     play: (track: PlayableTrack, queue?: PlayableTrack[]) => void;
     toggle: (track: PlayableTrack, queue?: PlayableTrack[]) => void;
     togglePlay: () => void;
@@ -201,7 +202,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             return;
         }
 
-        set({isPlaying: false, isLoading: false, currentTime: audioEngine.getCurrentTime()});
+        set({isPlaying: false, isLoading: false, currentTime: 0, duration: 0, playbackOwnerId: null});
     };
 
     const onEnded = () => {
@@ -296,10 +297,16 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         if (registry.length !== current.length) set({registry});
     };
 
-    const playBySrc = (src: string) => {
-        const {registry, currentTrack} = get();
+    const playBySrc = (src: string, ownerId: string) => {
+        const {registry, currentTrack, playbackOwnerId, isPlaying} = get();
 
         if (currentTrack?.src === src) {
+            if (playbackOwnerId !== ownerId) {
+                set({playbackOwnerId: ownerId});
+                if (!isPlaying) togglePlay();
+                return;
+            }
+
             toggle(currentTrack);
             return;
         }
@@ -308,6 +315,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         if (!track) return;
 
         toggle(track, registry.slice());
+        set({playbackOwnerId: ownerId});
     };
 
     const togglePlay = () => {

@@ -1,7 +1,9 @@
 'use client';
 
+import {useId} from "react";
 import {AudioPlayback, MediaElement} from "@/src/shared/ui/media-element";
 import {getPlaybackProgress} from "@/src/shared/lib/utils";
+import {usePlaybackScope} from "../../model/contexts/playback-scope";
 import {PlayerStore, usePlayerStore} from "../../model/player";
 import {PlayableMediaProps} from "./playable-media.props";
 
@@ -9,12 +11,21 @@ const getIsSameTrack = (state:PlayerStore, src: string)=> state.currentTrack?.sr
 
 export const PlayableMedia = ({src, cover, size, ...mediaProps}: PlayableMediaProps) => {
 
-    const isCurrent = usePlayerStore((state) => getIsSameTrack(state, src));
+    const scopeId = usePlaybackScope();
+    const fallbackId = useId();
+    const ownerId = scopeId ?? fallbackId;
+    const isCurrent = usePlayerStore(
+        (state) => state.playbackOwnerId === ownerId && getIsSameTrack(state, src),
+    );
     const isPlaying = usePlayerStore((state) => state.isPlaying);
     const isLoading = usePlayerStore((state) => state.isLoading);
     const error = usePlayerStore((state) => state.error);
-    const currentTime = usePlayerStore((state) => (getIsSameTrack(state, src) ? state.currentTime : 0));
-    const duration = usePlayerStore((state) => (getIsSameTrack(state, src) ? state.duration : 0));
+    const currentTime = usePlayerStore((state) =>
+        state.playbackOwnerId === ownerId && getIsSameTrack(state, src) ? state.currentTime : 0,
+    );
+    const duration = usePlayerStore((state) =>
+        state.playbackOwnerId === ownerId && getIsSameTrack(state, src) ? state.duration : 0,
+    );
     const playBySrc = usePlayerStore((state) => state.playBySrc);
     const getCurrentTime = usePlayerStore((state) => state.getCurrentTime);
 
@@ -27,7 +38,7 @@ export const PlayableMedia = ({src, cover, size, ...mediaProps}: PlayableMediaPr
         progress,
         duration,
         getCurrentTime: isCurrent ? getCurrentTime : undefined,
-        onToggle: () => playBySrc(src),
+        onToggle: () => playBySrc(src, ownerId),
     };
 
     return (
