@@ -7,6 +7,7 @@ import {SectionTitle, UiButton} from "@/src/shared/ui";
 import {PlusIcon} from "@radix-ui/react-icons";
 import {formatTime, useMediaQuery} from "@/src/shared/lib";
 import {PlayableMedia, toPlayableTracks, useRegisterPlayableTracks} from "@/src/entities/track";
+import type {FlatTrack} from "@/src/entities/track";
 import {LikeButton} from "@/src/features/like";
 import {useTrendingSongsSection} from "./lib/use-trending-songs-section";
 
@@ -15,6 +16,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
     const isSmallMobile = useMediaQuery({maxWidth:429});
     const isMobile = useMediaQuery({maxWidth:991});
     const isTablet = useMediaQuery({maxWidth:1150});
+    const isAlbumHidden = useMediaQuery({maxWidth:700});
     const {isLoading, items, overElementId, onLeaveHandler, onEnterHandler} = useTrendingSongsSection()
 
     useRegisterPlayableTracks(toPlayableTracks(items));
@@ -112,27 +114,31 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                         }
 
                     },
-                   /* {
-                        header: "Release Date",
-                        className: "text-center",
-                        style:{padding:'0 68px', whiteSpace: "nowrap",},
-                        render: (track) => isTablet ? <></> :
-                            track.publishedAt
-                                ? new Date(track.publishedAt).toLocaleDateString("en-US", {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                })
-                                : "--"
-                    },
-                    {
-                        header: "Album",
-                        className: "text-center w-100",
-                        style:{paddingRight:44},
-                        render: (track) => isTablet ? <></> : (<div  style={{margin:'0 auto', overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth:'500px'}}>
-                            {track.originalName}
-                        </div>),
-                    },*/
+                    ...(isTablet ? [] : [
+                        {
+                            header: "Release Date",
+                            className: "text-center",
+                            style:{padding:'0 68px', whiteSpace: "nowrap",},
+                            render: (track: FlatTrack) =>
+                                track.publishedAt
+                                    ? new Date(track.publishedAt).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                    })
+                                    : "--"
+                        },
+                    ]),
+                    ...(isAlbumHidden ? [] : [
+                        {
+                            header: "Album",
+                            className: "text-center",
+                            style:{paddingRight:44, width: '40%'},
+                            render: (track: FlatTrack) => (<div  style={{margin:'0 auto', overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth:'500px'}}>
+                                {track.originalName}
+                            </div>),
+                        },
+                    ]),
 
 
                     {
