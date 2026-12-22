@@ -6,8 +6,8 @@ import type {PlayerState, PlayableTrack} from "./types";
 
 const initialState: PlayerState = {
     currentTrack: null,
-    playbackOwnerId: null,
     queue: [],
+    activeContextId: null,
     isPlaying: false,
     isOpen: false,
     isLoading: false,
@@ -36,6 +36,12 @@ const isSameTrack = (a: PlayableTrack, b: PlayableTrack) =>
     a.mimeType === b.mimeType &&
     a.duration === b.duration;
 
+const buildQueue = (track: PlayableTrack, queue?: PlayableTrack[]) => {
+    const nextQueue = uniqueTracks(queue && queue.length > 0 ? queue : [track]);
+    if (!nextQueue.some((item) => item.id === track.id)) nextQueue.push(track);
+    return nextQueue;
+};
+
 const getMediaDuration = (audio: HTMLAudioElement) => {
     const value = audio.duration;
     return Number.isFinite(value) && value > 0 ? value : 0;
@@ -49,9 +55,13 @@ const isMediaEnded = (audio: HTMLAudioElement) => {
 
 export type PlayerStore = PlayerState & {
     registry: PlayableTrack[];
+    contexts: Record<string, PlayableTrack[]>;
     registerTracks: (tracks: PlayableTrack[]) => void;
     unregisterTracks: (srcs: string[]) => void;
-    playBySrc: (src: string, ownerId: string) => void;
+    registerContext: (contextId: string, tracks: PlayableTrack[]) => void;
+    unregisterContext: (contextId: string) => void;
+    playFromContext: (contextId: string, src: string) => void;
+    playBySrc: (src: string, queue?: PlayableTrack[]) => void;
     play: (track: PlayableTrack, queue?: PlayableTrack[]) => void;
     toggle: (track: PlayableTrack, queue?: PlayableTrack[]) => void;
     togglePlay: () => void;
@@ -202,7 +212,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             return;
         }
 
-        set({isPlaying: false, isLoading: false, currentTime: 0, duration: 0, playbackOwnerId: null});
+        set({isPlaying: false, isLoading: false, currentTime: 0, duration: 0});
     };
 
     const onEnded = () => {
@@ -247,9 +257,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const play = (track: PlayableTrack, queue?: PlayableTrack[]) => {
         ensureInitialized();
 
-        const nextQueue = uniqueTracks(queue && queue.length > 0 ? queue : [track]);
-        if (!nextQueue.some((item) => item.id === track.id)) nextQueue.push(track);
-        set({queue: nextQueue});
+        set({queue: buildQueue(track, queue), activeContextId: null});
         loadAndPlay(track);
     };
 
@@ -297,25 +305,60 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         if (registry.length !== current.length) set({registry});
     };
 
-    const playBySrc = (src: string, ownerId: string) => {
-        const {registry, currentTrack, playbackOwnerId, isPlaying} = get();
+    const registerContext = (contextId: string, tracks: PlayableTrack[]) => {
+        if (!contextId) return;
+        set({contexts: {...get().contexts, [contextId]: tracks}});
+    };
 
-        if (currentTrack?.src === src) {
-            if (playbackOwnerId !== ownerId) {
-                set({playbackOwnerId: ownerId});
-                if (!isPlaying) togglePlay();
-                return;
-            }
+    const unregisterContext = (contextId: string) => {
+        const {contexts} = get();
+        if (!(contextId in contexts)) return;
 
-            toggle(currentTrack);
+        const nextContexts = {...contexts};
+        delete nextContexts[contextId];
+        set({contexts: nextContexts});
+    };
+
+    const playFromContext = (contextId: string, src: string) => {
+        const contextTracks = get().contexts[contextId];
+
+        if (!contextTracks || contextTracks.length === 0) {
+            playBySrc(src);
             return;
         }
 
-        const track = registry.find((item) => item.src === src);
+        const track = contextTracks.find((item) => item.src === src)
+            ?? get().registry.find((item) => item.src === src);
         if (!track) return;
 
-        toggle(track, registry.slice());
-        set({playbackOwnerId: ownerId});
+        ensureInitialized();
+
+        if (get().currentTrack?.src === src) {
+            set({queue: buildQueue(track, contextTracks), activeContextId: contextId});
+            togglePlay();
+            return;
+        }
+
+        set({queue: buildQueue(track, contextTracks), activeContextId: contextId});
+        loadAndPlay(track);
+    };
+
+    const playBySrc = (src: string, queue?: PlayableTrack[]) => {
+        const {registry, currentTrack} = get();
+
+        if (currentTrack?.src === src) {
+            if (queue && queue.length > 0) {
+                set({queue: buildQueue(currentTrack, queue), activeContextId: null});
+            }
+            togglePlay();
+            return;
+        }
+
+        const track = registry.find((item) => item.src === src)
+            ?? queue?.find((item) => item.src === src);
+        if (!track) return;
+
+        toggle(track, queue);
     };
 
     const togglePlay = () => {
@@ -510,8 +553,12 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     return {
         ...initialState,
         registry: [],
+        contexts: {},
         registerTracks,
         unregisterTracks,
+        registerContext,
+        unregisterContext,
+        playFromContext,
         playBySrc,
         play,
         toggle,

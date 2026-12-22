@@ -25,8 +25,9 @@ export const useCircularAudioPlayer = ({
     const circleRef = useRef<SVGCircleElement>(null);
 
     const isOver = isHovered || isOverLocal;
+    const isCurrent = playback?.isCurrent ?? false;
     const playing = playback?.isPlaying ?? false;
-    const isActive = isOver || playing;
+    const isActive = isOver || playing || isCurrent;
     const hasError = playback?.hasError ?? false;
     const showLoading = playing && (playback?.isLoading ?? false) && !hasError;
     const rawProgress = playback?.progress ?? 0;

@@ -9,7 +9,7 @@ import {ReactNode, useMemo} from "react";
 
 const TYPE = 'audio'
 
-export const TrackCard = ({title, cover, meta, type, src, ratio="1.035 / 1", trackId, duration}: TrackCardProps) => {
+export const TrackCard = ({title, cover, meta, type, src, onPlay, ratio="1.035 / 1", duration}: TrackCardProps) => {
     const isAudio = type.includes(TYPE);
 
     const providedDuration = [duration, meta?.["duration"]].find(isValidDuration) ?? null;
@@ -28,7 +28,7 @@ export const TrackCard = ({title, cover, meta, type, src, ratio="1.035 / 1", tra
         return (
             <MediaCard>
                 <MediaCard.Body>
-                    <PlayableMedia ratio={ratio} cover={cover} src={src} />
+                    <PlayableMedia ratio={ratio} cover={cover} src={src} onPlay={onPlay} />
 
                     <MediaCard.Title>{title}</MediaCard.Title>
                     <MediaCard.Meta>

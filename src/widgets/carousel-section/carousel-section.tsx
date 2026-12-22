@@ -1,7 +1,6 @@
 "use client";
 import type {CarouselSectionProps} from "./carousel-section.props";
 import {MediaCarousel, SectionTitle} from "@/src/shared/ui";
-import {PlaybackScope} from "@/src/entities/track";
 import {MediaCardSkeleton} from "@/src/shared/ui/media-card";
 import {useMemo} from "react";
 import {useMediaQuery} from "@/src/shared/lib";
@@ -41,14 +40,12 @@ export const CarouselSection = <T,>({
             </SectionTitle>
 
 
-                <PlaybackScope>
-                    <MediaCarousel
-                        widthItem={'clamp(130px, 22vw, 180px)'}
-                        isShowArrow={!isMobile}
-                        items={isLoading ? skeletonItems : items} renderItem={isLoading ? ()=>{
-                        return <MediaCardSkeleton ratio={ratio} schema={schema} />
-                    }  : renderItem} />
-                </PlaybackScope>
+                <MediaCarousel
+                    widthItem={'clamp(130px, 22vw, 180px)'}
+                    isShowArrow={!isMobile}
+                    items={isLoading ? skeletonItems : items} renderItem={isLoading ? ()=>{
+                    return <MediaCardSkeleton ratio={ratio} schema={schema} />
+                }  : renderItem} />
 
         </section>
     );

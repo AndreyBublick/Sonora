@@ -6,7 +6,7 @@ import styles from "./trending-songs-section.module.scss";
 import {SectionTitle, UiButton} from "@/src/shared/ui";
 import {PlusIcon} from "@radix-ui/react-icons";
 import {formatTime, useMediaQuery} from "@/src/shared/lib";
-import {PlaybackScope, PlayableMedia, toPlayableTracks, useRegisterPlayableTracks} from "@/src/entities/track";
+import {PlayableMedia, usePlayableQueue} from "@/src/entities/track";
 import type {FlatTrack} from "@/src/entities/track";
 import {LikeButton} from "@/src/features/like";
 import {useTrendingSongsSection} from "./lib/use-trending-songs-section";
@@ -19,7 +19,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
     const isAlbumHidden = useMediaQuery({maxWidth:700});
     const {isLoading, items, overElementId, onLeaveHandler, onEnterHandler} = useTrendingSongsSection()
 
-    useRegisterPlayableTracks(toPlayableTracks(items));
+    const {play} = usePlayableQueue(items);
 
     const title = <SectionTitle style={{/*...(isTablet ? {paddingTop:0, paddingBottom:0, lineHeight:0,} : {}),  marginLeft: isMobile ? '-45px' : isTablet ? '-50px' : 0*/}}>
         Trending
@@ -37,7 +37,6 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
             {/* Table */}
             <div style={{overflowY: "clip", marginBottom:10, marginTop: isMobile ? '-20px' : '-30px'}} className={`w-100 overflow-x-auto custom-scroll-x`}>
 
-            <PlaybackScope>
             <DataTable
                 className={styles["trending-songs-table"]}
                 onRowLeave={onLeaveHandler}
@@ -75,7 +74,7 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                                 <div style={{ flexShrink: 0, width: isSmallMobile ? 45 : 58, height: isSmallMobile ? 45 : 58, borderRadius:5, transform: "scale(1.035)",}}
                                      className={`overflow-hidden position-relative`}>
 
-                                  <PlayableMedia isHovered={overElementId === track.id} size={35} cover={cover} src={src} backgroundColor={'var(--gray-500)'} className={''} style={{
+                                  <PlayableMedia isHovered={overElementId === track.id} size={35} cover={cover} src={src} onPlay={play} backgroundColor={'var(--gray-500)'} className={''} style={{
                                       borderRadius: 5,
                                   }} />
                                 </div>
@@ -171,7 +170,6 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                 isLoading={isLoading}
                 emptyText="Нет треков"
             />
-            </PlaybackScope>
             </div>
 
             {/* View All */}

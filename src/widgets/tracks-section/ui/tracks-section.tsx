@@ -1,5 +1,5 @@
 import {CarouselSection} from "@/src/widgets/carousel-section";
-import {type GetTracksParams, TrackCard, useTracks, toPlayableTracks, useRegisterPlayableTracks} from "@/src/entities/track";
+import {type GetTracksParams, TrackCard, useTracks, usePlayableQueue} from "@/src/entities/track";
 import {LIKE} from "@/src/features/like";
 
 type TracksSectionProps = {
@@ -9,8 +9,7 @@ type TracksSectionProps = {
 
 export const TracksSection = ({ title, queryTrackParams }: TracksSectionProps) => {
     const { data:items=[], isLoading } = useTracks(queryTrackParams);
-
-    useRegisterPlayableTracks(toPlayableTracks(items));
+    const {play} = usePlayableQueue(items);
 
     const ratio = "1.035 / 1"
 
@@ -28,7 +27,7 @@ export const TracksSection = ({ title, queryTrackParams }: TracksSectionProps) =
                     cover={track.image?.url ?? ""}
                     type={track.contentType}
                     title={track.title}
-                    trackId={track.id}
+                    onPlay={play}
                     liked={track.currentUserReaction === LIKE}
                     likesCount={track.likesCount}
                     duration={track.duration}

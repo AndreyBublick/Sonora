@@ -6,6 +6,7 @@ export * from './ui/track-card/track-card'
 export * from './ui/playable-media'
 export * from './lib/to-track-previews'
 export * from './lib/to-playable-track'
+export * from './lib/get-playable-tracks-signature'
 export * from './lib/use-register-playable-tracks'
+export * from './lib/use-playable-queue'
 export * from './api'
-export * from './model/contexts/playback-scope';
