@@ -7,6 +7,7 @@ import type {PlayerState, PlayableTrack} from "./types";
 const initialState: PlayerState = {
     currentTrack: null,
     queue: [],
+    userQueue: [],
     activeContextId: null,
     isPlaying: false,
     isOpen: false,
@@ -41,6 +42,9 @@ const buildQueue = (track: PlayableTrack, queue?: PlayableTrack[]) => {
     if (!nextQueue.some((item) => item.id === track.id)) nextQueue.push(track);
     return nextQueue;
 };
+
+// Context tracks are played first, then the user's explicitly queued tracks.
+const getQueueOrder = (state: Pick<PlayerStore, "queue" | "userQueue">) => [...state.queue, ...state.userQueue];
 
 const getMediaDuration = (audio: HTMLAudioElement) => {
     const value = audio.duration;
@@ -153,7 +157,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     };
 
     const next = () => {
-        const {queue, currentTrack, isShuffle, isPlaying} = get();
+        const {currentTrack, isShuffle, isPlaying} = get();
+        const queue = getQueueOrder(get());
         if (!currentTrack || queue.length === 0) return;
         if (queue.length === 1) {
             restart(isPlaying);
@@ -174,7 +179,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     };
 
     const prev = () => {
-        const {queue, currentTrack, isShuffle, isPlaying} = get();
+        const {currentTrack, isShuffle, isPlaying} = get();
+        const queue = getQueueOrder(get());
         if (!currentTrack || queue.length === 0) return;
         if (audioEngine.getCurrentTime() > 3 || queue.length === 1) {
             restart(isPlaying);
@@ -192,7 +198,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     };
 
     const advanceFromEnd = (keepPlaying: boolean) => {
-        const {queue, currentTrack, isRepeat, isShuffle} = get();
+        const {currentTrack, isRepeat, isShuffle} = get();
+        const queue = getQueueOrder(get());
 
         if (isRepeat) {
             restart();
@@ -257,7 +264,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const play = (track: PlayableTrack, queue?: PlayableTrack[]) => {
         ensureInitialized();
 
-        set({queue: buildQueue(track, queue), activeContextId: null});
+        set({queue: buildQueue(track, queue), userQueue: [], activeContextId: null});
         loadAndPlay(track);
     };
 
@@ -334,12 +341,12 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         ensureInitialized();
 
         if (get().currentTrack?.src === src) {
-            set({queue: buildQueue(track, contextTracks), activeContextId: contextId});
+            set({queue: buildQueue(track, contextTracks), userQueue: [], activeContextId: contextId});
             togglePlay();
             return;
         }
 
-        set({queue: buildQueue(track, contextTracks), activeContextId: contextId});
+        set({queue: buildQueue(track, contextTracks), userQueue: [], activeContextId: contextId});
         loadAndPlay(track);
     };
 
@@ -348,7 +355,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
 
         if (currentTrack?.src === src) {
             if (queue && queue.length > 0) {
-                set({queue: buildQueue(currentTrack, queue), activeContextId: null});
+                set({queue: buildQueue(currentTrack, queue), userQueue: [], activeContextId: null});
             }
             togglePlay();
             return;
@@ -502,21 +509,26 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const toggleQueue = () => set({isQueueOpen: !get().isQueueOpen});
 
     const addToQueue = (track: PlayableTrack) => {
-        if (get().queue.some((item) => item.id === track.id)) return;
-        set({queue: [...get().queue, track]});
+        if (getQueueOrder(get()).some((item) => item.id === track.id)) return;
+        set({userQueue: [...get().userQueue, track]});
     };
 
     const removeFromQueue = (id: string) => {
-        const {queue, currentTrack, isPlaying} = get();
-        const index = queue.findIndex((track) => track.id === id);
-        if (index === -1) return;
+        const {queue, userQueue, currentTrack, isPlaying} = get();
+        const queueIndex = queue.findIndex((track) => track.id === id);
+        const userQueueIndex = userQueue.findIndex((track) => track.id === id);
+        if (queueIndex === -1 && userQueueIndex === -1) return;
 
-        const nextQueue = queue.filter((_, i) => i !== index);
+        const nextQueue = queueIndex === -1 ? queue : queue.filter((_, i) => i !== queueIndex);
+        const nextUserQueue = userQueueIndex === -1 ? userQueue : userQueue.filter((_, i) => i !== userQueueIndex);
+        const orderedQueue = [...nextQueue, ...nextUserQueue];
 
-        if (nextQueue.length === 0) {
+        if (orderedQueue.length === 0) {
             audioEngine.pause();
             set({
                 queue: [],
+                userQueue: [],
+                activeContextId: null,
                 currentTrack: null,
                 isPlaying: false,
                 isOpen: false,
@@ -531,11 +543,13 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         }
 
         if (currentTrack?.id === id) {
-            const nextTrack = nextQueue[Math.min(index, nextQueue.length - 1)];
-            set({queue: nextQueue});
+            const currentOrder = getQueueOrder(get());
+            const index = currentOrder.findIndex((track) => track.id === id);
+            const nextTrack = orderedQueue[Math.min(index, orderedQueue.length - 1)];
+            set({queue: nextQueue, userQueue: nextUserQueue});
             loadAndPlay(nextTrack, isPlaying);
         } else {
-            set({queue: nextQueue});
+            set({queue: nextQueue, userQueue: nextUserQueue});
         }
     };
 
