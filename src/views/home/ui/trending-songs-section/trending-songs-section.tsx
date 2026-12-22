@@ -17,9 +17,9 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
     const isMobile = useMediaQuery({maxWidth:991});
     const isTablet = useMediaQuery({maxWidth:1150});
     const isAlbumHidden = useMediaQuery({maxWidth:700});
-    const {isLoading, items, overElementId, onLeaveHandler, onEnterHandler} = useTrendingSongsSection()
+    const {isLoading, items} = useTrendingSongsSection()
 
-    const {play} = usePlayableQueue(items);
+    const {play, hover} = usePlayableQueue(items);
 
     const title = <SectionTitle style={{/*...(isTablet ? {paddingTop:0, paddingBottom:0, lineHeight:0,} : {}),  marginLeft: isMobile ? '-45px' : isTablet ? '-50px' : 0*/}}>
         Trending
@@ -39,8 +39,8 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
 
             <DataTable
                 className={styles["trending-songs-table"]}
-                onRowLeave={onLeaveHandler}
-                onRowEnter={onEnterHandler}
+                onRowLeave={(track) => hover.leave(track.url)}
+                onRowEnter={(track) => hover.enter(track.url)}
                 items={items}
                 style={{
                     // minWidth: "860px",
@@ -74,9 +74,17 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                                 <div style={{ flexShrink: 0, width: isSmallMobile ? 45 : 58, height: isSmallMobile ? 45 : 58, borderRadius:5, transform: "scale(1.035)",}}
                                      className={`overflow-hidden position-relative`}>
 
-                                  <PlayableMedia isHovered={overElementId === track.id} size={35} cover={cover} src={src} onPlay={play} backgroundColor={'var(--gray-500)'} className={''} style={{
-                                      borderRadius: 5,
-                                  }} />
+                                  <PlayableMedia
+                                      size={35}
+                                      cover={cover}
+                                      src={src}
+                                      onPlay={play}
+                                      backgroundColor={'var(--gray-500)'}
+                                      className={''}
+                                      style={{
+                                          borderRadius: 5,
+                                      }}
+                                  />
                                 </div>
 
                                 <div
