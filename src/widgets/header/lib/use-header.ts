@@ -1,42 +1,49 @@
-import {type RefObject, useEffect, useState} from "react";
+import {type RefObject, useEffect} from "react";
 
-const TOUCH_ENTER = 8;
-const TOUCH_LEAVE = 2;
+// The header is sticky, so it counts as "scrolled" once it sticks to the viewport top.
+// The gap between enter/leave thresholds adds hysteresis against scroll jitter.
+const SCROLL_ENTER = 5;
+const SCROLL_LEAVE = 10;
 
-export const useHeader = (headerRef?: RefObject<HTMLElement | null>) => {
+// Scroll state is written straight to the DOM (data-scrolled) instead of React state:
+// the flag only drives CSS, so re-rendering the header subtree on every toggle is wasted work.
+export const useHeader = (headerRef: RefObject<HTMLElement | null>) => {
+    useEffect(() => {
+        const header = headerRef.current;
+        if (!header) return;
 
-   const [isScrolled, setIsScrolled] = useState(false);
+        let frame = 0;
 
-   useEffect(() => {
-        let isTouchInput = false;
+        const update = () => {
+            frame = 0;
 
-        const onTouchInput = () => { isTouchInput = true; };
-        const onMouseInput = () => { isTouchInput = false; };
+            // Single layout read per frame, DOM write only when the state actually flips.
+            const top = header.getBoundingClientRect().top;
+            const isScrolled = header.dataset.scrolled === "true";
 
-        const onScroll = () => {
-            const y = window.scrollY;
-
-            if (isTouchInput) {
-                setIsScrolled(prev => (prev ? y > TOUCH_LEAVE : y >= TOUCH_ENTER));
-                return;
+            if (!isScrolled && top <= SCROLL_ENTER) {
+                header.dataset.scrolled = "true";
+            } else if (isScrolled && top > SCROLL_LEAVE) {
+                header.dataset.scrolled = "false";
             }
-
-            const header = headerRef?.current;
-            if (!header) return;
-            setIsScrolled(header.getBoundingClientRect().top <= 5);
         };
 
-        window.addEventListener("scroll", onScroll, { passive: true });
-        window.addEventListener("touchstart", onTouchInput, { passive: true });
-        window.addEventListener("wheel", onMouseInput, { passive: true });
+        const scheduleUpdate = () => {
+            if (frame !== 0) return;
+            frame = requestAnimationFrame(update);
+        };
 
-        onScroll();
+        window.addEventListener("scroll", scheduleUpdate, { passive: true });
+
+        // Restore the state on reload in the middle of the page and on bfcache restores.
+        update();
+
         return () => {
-            window.removeEventListener("scroll", onScroll);
-            window.removeEventListener("touchstart", onTouchInput);
-            window.removeEventListener("wheel", onMouseInput);
+            window.removeEventListener("scroll", scheduleUpdate);
+
+            if (frame !== 0) {
+                cancelAnimationFrame(frame);
+            }
         };
     }, [headerRef]);
-
-   return  {isScrolled}
 };

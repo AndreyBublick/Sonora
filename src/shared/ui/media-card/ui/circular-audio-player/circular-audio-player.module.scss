@@ -1,14 +1,52 @@
-.spinner {
-    width: 100%;
-    height: 100%;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-    animation: spinner-border 0.75s linear infinite, reveal 0.15s ease 0.25s forwards;
+.loading {
+    animation: loading-pulse 0.8s ease-in-out infinite;
 }
 
-@keyframes reveal {
-    to {
+.touch-control {
+    background: color-mix(in srgb, var(--gray-900) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gray-100) 14%, transparent);
+    box-shadow:
+        0 4px 14px color-mix(in srgb, var(--gray-900) 20%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--gray-100) 10%, transparent);
+    -webkit-backdrop-filter: blur(6px) saturate(140%);
+    backdrop-filter: blur(6px) saturate(140%);
+}
+
+.touch-button {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.touch-button:active {
+    transform: scale(0.94);
+}
+
+.icon-swap {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    pointer-events: none;
+}
+
+.icon {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.icon-active {
+    opacity: 1;
+    transform: scale(1);
+}
+
+@keyframes loading-pulse {
+    0%,
+    100% {
         opacity: 1;
+    }
+    50% {
+        opacity: 0.35;
     }
 }

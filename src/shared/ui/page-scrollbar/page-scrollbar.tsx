@@ -39,10 +39,24 @@ export const PageScrollbar = () => {
             }
         };
 
+        const touchQuery = window.matchMedia("(any-pointer: coarse), (pointer: coarse), (hover: none)");
+        const hasTouch = touchQuery.matches || navigator.maxTouchPoints > 0;
+        let hideTimer: number | undefined;
+
+        const revealOnScroll = () => {
+            if (!hasTouch) return;
+            scrollbar.classList.add(styles.isScrolling);
+            window.clearTimeout(hideTimer);
+            hideTimer = window.setTimeout(() => {
+                scrollbar.classList.remove(styles.isScrolling);
+            }, 700);
+        };
+
         const resizeObserver = new ResizeObserver(updateSize);
         resizeObserver.observe(document.body);
         resizeObserver.observe(root);
         window.addEventListener("scroll", syncFromPage, {passive: true});
+        window.addEventListener("scroll", revealOnScroll, {passive: true});
         window.addEventListener("resize", updateSize);
         scrollbar.addEventListener("scroll", syncToPage, {passive: true});
         updateSize();
@@ -51,6 +65,8 @@ export const PageScrollbar = () => {
             root.classList.remove("overlay-page-scrollbar");
             resizeObserver.disconnect();
             window.removeEventListener("scroll", syncFromPage);
+            window.removeEventListener("scroll", revealOnScroll);
+            window.clearTimeout(hideTimer);
             window.removeEventListener("resize", updateSize);
             scrollbar.removeEventListener("scroll", syncToPage);
         };

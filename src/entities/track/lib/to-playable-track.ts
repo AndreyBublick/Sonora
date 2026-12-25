@@ -7,6 +7,7 @@ export const toPlayableTrack = (track: FlatTrack): PlayableTrack => ({
     artist: track.creator?.name,
     cover: track.image?.url,
     src: track.url,
+    mimeType: track.contentType,
     duration: track.duration,
     liked: !!track.currentUserReaction,
     likesCount: track.likesCount,

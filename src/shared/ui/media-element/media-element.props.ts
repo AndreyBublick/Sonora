@@ -5,11 +5,13 @@ import {CSSProperties, ReactNode} from "react";
 export type OnLoadMedia = (media:Record<string, unknown>)=>void
 
 export type AudioPlayback = {
+    isCurrent?: boolean;
     isPlaying: boolean;
     isLoading?: boolean;
     hasError?: boolean;
     progress?: number;
     duration?: number;
+    getCurrentTime?: () => number;
     onToggle: () => void;
 }
 

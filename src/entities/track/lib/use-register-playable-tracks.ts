@@ -3,20 +3,7 @@
 import {useEffect, useRef} from "react";
 import {usePlayerStore} from "../model/player";
 import type {PlayableTrack} from "../model/player";
-
-const buildSignature = (tracks: PlayableTrack[]) =>
-    tracks
-        .map((track) =>
-            [
-                track.src,
-                track.id,
-                track.title,
-                track.artist ?? "",
-                track.cover ?? "",
-                track.duration ?? "",
-            ].join("|"),
-        )
-        .join("\n");
+import {getPlayableTracksSignature} from "./get-playable-tracks-signature";
 
 /**
  * Publishes metadata of a rendered track list to the player registry.
@@ -30,7 +17,7 @@ export const useRegisterPlayableTracks = (tracks: PlayableTrack[]) => {
     const unregisterTracks = usePlayerStore((state) => state.unregisterTracks);
 
     const tracksRef = useRef(tracks);
-    const signature = buildSignature(tracks);
+    const signature = getPlayableTracksSignature(tracks);
 
     useEffect(() => {
         tracksRef.current = tracks;

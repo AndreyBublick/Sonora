@@ -7,6 +7,8 @@ import type {PlayerState, PlayableTrack} from "./types";
 const initialState: PlayerState = {
     currentTrack: null,
     queue: [],
+    userQueue: [],
+    activeContextId: null,
     isPlaying: false,
     isOpen: false,
     isLoading: false,
@@ -32,7 +34,17 @@ const isSameTrack = (a: PlayableTrack, b: PlayableTrack) =>
     a.title === b.title &&
     a.artist === b.artist &&
     a.cover === b.cover &&
+    a.mimeType === b.mimeType &&
     a.duration === b.duration;
+
+const buildQueue = (track: PlayableTrack, queue?: PlayableTrack[]) => {
+    const nextQueue = uniqueTracks(queue && queue.length > 0 ? queue : [track]);
+    if (!nextQueue.some((item) => item.id === track.id)) nextQueue.push(track);
+    return nextQueue;
+};
+
+// Context tracks are played first, then the user's explicitly queued tracks.
+const getQueueOrder = (state: Pick<PlayerStore, "queue" | "userQueue">) => [...state.queue, ...state.userQueue];
 
 const getMediaDuration = (audio: HTMLAudioElement) => {
     const value = audio.duration;
@@ -47,9 +59,13 @@ const isMediaEnded = (audio: HTMLAudioElement) => {
 
 export type PlayerStore = PlayerState & {
     registry: PlayableTrack[];
+    contexts: Record<string, PlayableTrack[]>;
     registerTracks: (tracks: PlayableTrack[]) => void;
     unregisterTracks: (srcs: string[]) => void;
-    playBySrc: (src: string) => void;
+    registerContext: (contextId: string, tracks: PlayableTrack[]) => void;
+    unregisterContext: (contextId: string) => void;
+    playFromContext: (contextId: string, src: string) => void;
+    playBySrc: (src: string, queue?: PlayableTrack[]) => void;
     play: (track: PlayableTrack, queue?: PlayableTrack[]) => void;
     toggle: (track: PlayableTrack, queue?: PlayableTrack[]) => void;
     togglePlay: () => void;
@@ -76,6 +92,14 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     let wasPlayingBeforeScrub = false;
     let loadRequest = 0;
 
+    // True when the element already holds the source of the selected track.
+    // While a new track is downloading the element still has the previous
+    // source, and its events must not leak into the new track's state.
+    const isActiveSource = () => {
+        const track = get().currentTrack;
+        return Boolean(track) && audioEngine.getLoadedSrc() === track?.src;
+    };
+
     const startPlayback = () => {
         set({isPlaying: true, error: false});
         void audioEngine.play(() => set({isPlaying: false, isLoading: false, error: true}));
@@ -83,16 +107,14 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
 
     const loadAndPlay = async (track: PlayableTrack, shouldPlay = true) => {
         const request = ++loadRequest;
-        // Let the previous track fade out before swapping the source, otherwise
-        // the cut happens at full volume and produces a click.
-        await audioEngine.pauseAndWait();
-
-        if (request !== loadRequest) return;
-
         wasPlayingBeforeScrub = false;
+
+        // Apply the new track before the fade-out: the outgoing element keeps
+        // emitting events for a few milliseconds, and its position must never
+        // be shown on the freshly selected track.
         set({
             currentTrack: track,
-            isPlaying: false,
+            isPlaying: shouldPlay,
             isOpen: true,
             isLoading: true,
             error: false,
@@ -101,22 +123,42 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             isScrubbing: false,
         });
 
-        audioEngine.load(track.src);
+        // Let the previous track fade out before swapping the source, otherwise
+        // the cut happens at full volume and produces a click.
+        await audioEngine.pauseAndWait();
+
+        if (request !== loadRequest) return;
+
+        const loaded = await audioEngine.load(track.src, track.mimeType);
+
+        if (request !== loadRequest) return;
+
+        if (!loaded) {
+            set({isPlaying: false, isLoading: false, error: true});
+            return;
+        }
+
         const audio = audioEngine.getAudio();
         set({duration: getMediaDuration(audio), isLoading: audio.readyState < 3});
-        if (shouldPlay) startPlayback();
+
+        // The user may have paused the track while it was downloading.
+        if (shouldPlay && get().isPlaying) startPlayback();
+        else set({isPlaying: false, isLoading: false});
     };
 
     const restart = (shouldPlay = true) => {
         wasPlayingBeforeScrub = false;
         set({isScrubbing: false});
         audioEngine.seek(0);
-        if (shouldPlay) startPlayback();
+        // A track change may still be downloading, so starting now would play
+        // the previous track. The pending load starts playback when it is done.
+        if (shouldPlay && isActiveSource()) startPlayback();
         set({currentTime: 0});
     };
 
     const next = () => {
-        const {queue, currentTrack, isShuffle, isPlaying} = get();
+        const {currentTrack, isShuffle, isPlaying} = get();
+        const queue = getQueueOrder(get());
         if (!currentTrack || queue.length === 0) return;
         if (queue.length === 1) {
             restart(isPlaying);
@@ -137,7 +179,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     };
 
     const prev = () => {
-        const {queue, currentTrack, isShuffle, isPlaying} = get();
+        const {currentTrack, isShuffle, isPlaying} = get();
+        const queue = getQueueOrder(get());
         if (!currentTrack || queue.length === 0) return;
         if (audioEngine.getCurrentTime() > 3 || queue.length === 1) {
             restart(isPlaying);
@@ -155,7 +198,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     };
 
     const advanceFromEnd = (keepPlaying: boolean) => {
-        const {queue, currentTrack, isRepeat, isShuffle} = get();
+        const {currentTrack, isRepeat, isShuffle} = get();
+        const queue = getQueueOrder(get());
 
         if (isRepeat) {
             restart();
@@ -175,7 +219,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             return;
         }
 
-        set({isPlaying: false, isLoading: false, currentTime: audioEngine.getCurrentTime()});
+        set({isPlaying: false, isLoading: false, currentTime: 0, duration: 0});
     };
 
     const onEnded = () => {
@@ -193,6 +237,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         const audio = audioEngine.getAudio();
 
         audio.addEventListener("timeupdate", () => {
+            if (!isActiveSource()) return;
             set({currentTime: audio.currentTime, duration: getMediaDuration(audio)});
         });
         audio.addEventListener("loadedmetadata", () => {
@@ -208,7 +253,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             if (!audio.paused) set({isPlaying: true, currentTime: audio.currentTime});
         });
         audio.addEventListener("pause", () => {
-            if (audio.paused && !audio.ended && !get().isScrubbing) {
+            if (audio.paused && !audio.ended && !get().isScrubbing && isActiveSource()) {
                 set({isPlaying: false, isLoading: false, currentTime: audio.currentTime});
             }
         });
@@ -219,9 +264,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const play = (track: PlayableTrack, queue?: PlayableTrack[]) => {
         ensureInitialized();
 
-        const nextQueue = uniqueTracks(queue && queue.length > 0 ? queue : [track]);
-        if (!nextQueue.some((item) => item.id === track.id)) nextQueue.push(track);
-        set({queue: nextQueue});
+        set({queue: buildQueue(track, queue), userQueue: [], activeContextId: null});
         loadAndPlay(track);
     };
 
@@ -269,18 +312,60 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         if (registry.length !== current.length) set({registry});
     };
 
-    const playBySrc = (src: string) => {
-        const {registry, currentTrack} = get();
+    const registerContext = (contextId: string, tracks: PlayableTrack[]) => {
+        if (!contextId) return;
+        set({contexts: {...get().contexts, [contextId]: tracks}});
+    };
 
-        if (currentTrack?.src === src) {
-            toggle(currentTrack);
+    const unregisterContext = (contextId: string) => {
+        const {contexts} = get();
+        if (!(contextId in contexts)) return;
+
+        const nextContexts = {...contexts};
+        delete nextContexts[contextId];
+        set({contexts: nextContexts});
+    };
+
+    const playFromContext = (contextId: string, src: string) => {
+        const contextTracks = get().contexts[contextId];
+
+        if (!contextTracks || contextTracks.length === 0) {
+            playBySrc(src);
             return;
         }
 
-        const track = registry.find((item) => item.src === src);
+        const track = contextTracks.find((item) => item.src === src)
+            ?? get().registry.find((item) => item.src === src);
         if (!track) return;
 
-        toggle(track, registry.slice());
+        ensureInitialized();
+
+        if (get().currentTrack?.src === src) {
+            set({queue: buildQueue(track, contextTracks), userQueue: [], activeContextId: contextId});
+            togglePlay();
+            return;
+        }
+
+        set({queue: buildQueue(track, contextTracks), userQueue: [], activeContextId: contextId});
+        loadAndPlay(track);
+    };
+
+    const playBySrc = (src: string, queue?: PlayableTrack[]) => {
+        const {registry, currentTrack} = get();
+
+        if (currentTrack?.src === src) {
+            if (queue && queue.length > 0) {
+                set({queue: buildQueue(currentTrack, queue), userQueue: [], activeContextId: null});
+            }
+            togglePlay();
+            return;
+        }
+
+        const track = registry.find((item) => item.src === src)
+            ?? queue?.find((item) => item.src === src);
+        if (!track) return;
+
+        toggle(track, queue);
     };
 
     const togglePlay = () => {
@@ -294,20 +379,35 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         }
 
         if (isPlaying) {
-            // Capture the element's real position before the fade-out starts so
-            // the progress bar does not snap back to the stale store value while
-            // the pause event is still pending.
-            const pausedAt = audioEngine.getCurrentTime();
+            // While another track is still downloading the element holds the
+            // previous source, so its position must not be captured here. Keep
+            // `isLoading` set so a play click resumes the pending download.
+            const pausedAt = get().isLoading ? get().currentTime : audioEngine.getCurrentTime();
             audioEngine.pause();
             wasPlayingBeforeScrub = false;
-            set({isPlaying: false, isLoading: false, currentTime: pausedAt});
+            set({isPlaying: false, currentTime: pausedAt});
             return;
         }
 
         set({isOpen: true});
         if (get().error) {
-            audioEngine.load(currentTrack.src, true);
-            set({currentTime: 0, duration: 0, isLoading: true});
+            set({currentTime: 0, duration: 0, isLoading: true, isPlaying: true});
+            void audioEngine.load(currentTrack.src, currentTrack.mimeType, true).then((loaded) => {
+                if (!loaded) {
+                    set({isPlaying: false, isLoading: false, error: true});
+                    return;
+                }
+                if (get().isPlaying) startPlayback();
+                else set({isLoading: false});
+            });
+            return;
+        }
+
+        // The track is still downloading: only remember the play intent, the
+        // pending load starts playback as soon as the source is ready.
+        if (get().isLoading) {
+            set({isPlaying: true});
+            return;
         }
 
         // A paused track can already be at its end (for example after a seek).
@@ -409,21 +509,26 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     const toggleQueue = () => set({isQueueOpen: !get().isQueueOpen});
 
     const addToQueue = (track: PlayableTrack) => {
-        if (get().queue.some((item) => item.id === track.id)) return;
-        set({queue: [...get().queue, track]});
+        if (getQueueOrder(get()).some((item) => item.id === track.id)) return;
+        set({userQueue: [...get().userQueue, track]});
     };
 
     const removeFromQueue = (id: string) => {
-        const {queue, currentTrack, isPlaying} = get();
-        const index = queue.findIndex((track) => track.id === id);
-        if (index === -1) return;
+        const {queue, userQueue, currentTrack, isPlaying} = get();
+        const queueIndex = queue.findIndex((track) => track.id === id);
+        const userQueueIndex = userQueue.findIndex((track) => track.id === id);
+        if (queueIndex === -1 && userQueueIndex === -1) return;
 
-        const nextQueue = queue.filter((_, i) => i !== index);
+        const nextQueue = queueIndex === -1 ? queue : queue.filter((_, i) => i !== queueIndex);
+        const nextUserQueue = userQueueIndex === -1 ? userQueue : userQueue.filter((_, i) => i !== userQueueIndex);
+        const orderedQueue = [...nextQueue, ...nextUserQueue];
 
-        if (nextQueue.length === 0) {
+        if (orderedQueue.length === 0) {
             audioEngine.pause();
             set({
                 queue: [],
+                userQueue: [],
+                activeContextId: null,
                 currentTrack: null,
                 isPlaying: false,
                 isOpen: false,
@@ -438,11 +543,13 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
         }
 
         if (currentTrack?.id === id) {
-            const nextTrack = nextQueue[Math.min(index, nextQueue.length - 1)];
-            set({queue: nextQueue});
+            const currentOrder = getQueueOrder(get());
+            const index = currentOrder.findIndex((track) => track.id === id);
+            const nextTrack = orderedQueue[Math.min(index, orderedQueue.length - 1)];
+            set({queue: nextQueue, userQueue: nextUserQueue});
             loadAndPlay(nextTrack, isPlaying);
         } else {
-            set({queue: nextQueue});
+            set({queue: nextQueue, userQueue: nextUserQueue});
         }
     };
 
@@ -460,8 +567,12 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     return {
         ...initialState,
         registry: [],
+        contexts: {},
         registerTracks,
         unregisterTracks,
+        registerContext,
+        unregisterContext,
+        playFromContext,
         playBySrc,
         play,
         toggle,

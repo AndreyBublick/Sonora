@@ -19,6 +19,7 @@ export const usePlayerProgress = () => {
     const currentTrack = usePlayerStore((s) => s.currentTrack);
     const currentTime = usePlayerStore((s) => s.currentTime);
     const duration = usePlayerStore((s) => s.duration);
+    const error = usePlayerStore((s) => s.error);
     const isPlaying = usePlayerStore((s) => s.isPlaying);
     const seek = usePlayerStore((s) => s.seek);
     const getCurrentTime = usePlayerStore((s) => s.getCurrentTime);
@@ -68,6 +69,12 @@ export const usePlayerProgress = () => {
         let frame = 0;
 
         const tick = () => {
+            const state = usePlayerStore.getState();
+            if (!state.isPlaying) {
+                applyProgress(state.currentTime);
+                return;
+            }
+
             applyProgress(getCurrentTime());
             frame = requestAnimationFrame(tick);
         };
@@ -261,6 +268,7 @@ export const usePlayerProgress = () => {
         dragging,
         displayTime,
         duration: safeDuration > 0 ? safeDuration : null,
+        isDurationLoading: safeDuration <= 0 && !error,
         currentTrackId: currentTrack?.id ?? null,
         sliderProps: {
             role: "slider" as const,

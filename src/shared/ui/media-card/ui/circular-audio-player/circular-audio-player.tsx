@@ -1,36 +1,37 @@
-import {useEffect, useState} from "react";
 import {CircularAudioPlayerProps} from "./circular-audio-player.props";
 import Image from "next/image";
 import {PauseIcon, PlayIcon} from "@radix-ui/react-icons";
+import {useCircularAudioPlayer} from "@/src/shared/lib/hooks";
+import clsx from "clsx";
 import styles from "./circular-audio-player.module.scss";
 
 export const CircularAudioPlayer = ({ cover, fallbackCover, onLoadMedia, size = 50, isCircle=true, isHovered=false, playback }: CircularAudioPlayerProps) => {
-    const [isOverLocal, setIsOverLocal] = useState(false);
-
-    const isOver = isHovered || isOverLocal;
-    const playing = playback?.isPlaying ?? false;
-    const hasError = playback?.hasError ?? false;
-    const showSpinner = (playback?.isLoading ?? false) && !hasError;
-    const progress = playback?.progress ?? 0;
-    const duration = playback?.duration ?? 0;
-
-    const stroke = 4;
-    const r = (size - stroke) / 2;
-    const c = 2 * Math.PI * r;
-    const showControls = isOver || playing;
-
-    const toggle = () => playback?.onToggle();
-
-    useEffect(() => {
-        if (duration > 0) onLoadMedia?.({ duration });
-    }, [duration, onLoadMedia]);
+    const {
+        isTouch,
+        playing,
+        isActive,
+        hasError,
+        showLoading,
+        controlSize,
+        isTouchControl,
+        showCoverDim,
+        stroke,
+        r,
+        c,
+        progressOffset,
+        showControls,
+        isControlVisible,
+        isProgressVisible,
+        iconSize,
+        iconPadding,
+        circleRef,
+        toggle,
+        handleMouseEnter,
+        handleMouseLeave,
+    } = useCircularAudioPlayer({ playback, onLoadMedia, size, isCircle, isHovered });
 
     return (
-        <div onMouseEnter={()=>{
-            setIsOverLocal(true)
-        }} onMouseLeave={()=>{
-            setIsOverLocal(false)
-        }} className="position-relative d-flex justify-content-center align-items-center h-100 w-100">
+        <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} className="position-relative d-flex justify-content-center align-items-center h-100 w-100">
             {cover ? (
                 <Image src={cover}
                     fill
@@ -44,11 +45,18 @@ export const CircularAudioPlayer = ({ cover, fallbackCover, onLoadMedia, size = 
             )}
 
                 <div
-                    className="position-relative d-flex justify-content-center align-items-center rounded-circle"
+                    className={clsx(
+                        "position-relative d-flex justify-content-center align-items-center rounded-circle",
+                        isTouchControl && styles["touch-control"],
+                    )}
                     style={{
-                        width: size,
-                        height: size,
-                        background: isOver && isCircle ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.0)",
+                        width: controlSize,
+                        height: controlSize,
+                        background: isTouchControl
+                            ? undefined
+                            : isActive && isCircle
+                                ? "rgba(0,0,0,0.45)"
+                                : "rgba(0,0,0,0.0)",
                         zIndex: 1,
                         transform: showControls ? "scale(1)" : "scale(0.85)",
                         transition: "opacity 0.25s ease, transform 0.25s ease",
@@ -56,50 +64,89 @@ export const CircularAudioPlayer = ({ cover, fallbackCover, onLoadMedia, size = 
                     }}
                 >
                     {isCircle && <svg
-                        width={size}
-                        height={size}
-                        style={{opacity: isOver ? 1 : 0, position: "absolute", inset: 0, transform: "rotate(-90deg)" }}
+                        width={controlSize}
+                        height={controlSize}
+                        style={{
+                            opacity: isProgressVisible ? 1 : 0,
+                            transition: isTouch ? "opacity 0.3s ease" : undefined,
+                            position: "absolute",
+                            inset: 0,
+                            transform: "rotate(-90deg)",
+                            pointerEvents: "none",
+                        }}
                     >
                         <circle
-                            cx={size / 2}
-                            cy={size / 2}
+                            cx={controlSize / 2}
+                            cy={controlSize / 2}
                             r={r}
                             fill="none"
                             stroke="rgba(255,255,255,0.25)"
                             strokeWidth={stroke}
                         />
                         <circle
-                            cx={size / 2}
-                            cy={size / 2}
+                            cx={controlSize / 2}
+                            cy={controlSize / 2}
                             r={r}
                             fill="none"
                             stroke="white"
                             strokeWidth={stroke}
                             strokeLinecap="round"
                             strokeDasharray={c}
-                            strokeDashoffset={c * (1 - progress)}
-                            style={{ transition: "stroke-dashoffset 0.15s linear" }}
+                            strokeDashoffset={progressOffset}
+                            ref={circleRef}
                         />
                     </svg>}
 
                     <button
                         type="button"
                         onClick={toggle}
-                        className="btn border-0 d-flex justify-content-center align-items-center cursor-pointer"
-                        style={{padding: size * 0.28, opacity: isOver ? 1 : 0, color: "white", background: "transparent", zIndex: 1 }}
+                        className={clsx(
+                            "btn border-0 d-flex justify-content-center align-items-center cursor-pointer",
+                            isTouch && styles["touch-button"],
+                        )}
+                        style={{
+                            width: isTouchControl ? controlSize : undefined,
+                            height: isTouchControl ? controlSize : undefined,
+                            padding: iconPadding,
+                            opacity: isControlVisible ? 1 : 0,
+                            transition: isTouch ? "opacity 0.2s ease, transform 0.2s ease" : undefined,
+                            color: "white",
+                            background: "transparent",
+                            zIndex: 1,
+                        }}
                         aria-label={playing ? "Pause" : "Play"}
                     >
-                        {showSpinner && <span aria-hidden="true" className={`spinner-border position-absolute ${styles.spinner}`} />}
-                        {hasError && (
-                            <span style={{ color: "var(--danger)", fontSize: size * 0.65, fontWeight: 700 }}>!</span>
-                        )}
-                        {!hasError && (playing
-                                ? <PauseIcon width={size * 0.4} height={size * 0.4} />
-                                : <PlayIcon width={size * 0.4} height={size * 0.4} />
+                        {hasError ? (
+                            <span style={{ color: "var(--danger)", fontSize: controlSize * 0.65, fontWeight: 700 }}>!</span>
+                        ) : isTouch ? (
+                            <span
+                                className={styles["icon-swap"]}
+                                style={{ width: iconSize, height: iconSize }}
+                            >
+                                <PlayIcon
+                                    className={clsx(styles.icon, !playing && styles["icon-active"])}
+                                    width={iconSize}
+                                    height={iconSize}
+                                />
+                                <PauseIcon
+                                    className={clsx(
+                                        styles.icon,
+                                        playing && styles["icon-active"],
+                                        showLoading && styles.loading,
+                                    )}
+                                    width={iconSize}
+                                    height={iconSize}
+                                />
+                            </span>
+                        ) : (
+                            playing
+                                ? <PauseIcon className={showLoading ? styles.loading : undefined} width={iconSize} height={iconSize} />
+                                : <PlayIcon width={iconSize} height={iconSize} />
                         )}
                     </button>
+
                 </div>
-            <div className={`w-100 h-100 position-absolute`} style={{ transition:'opacity 0.15s linear', inset:0, background:'black', opacity: isOver ? 0.4 : 0}} />
+            <div className={`w-100 h-100 position-absolute`} style={{ transition:'opacity 0.15s linear', inset:0, background: isTouch ? 'var(--gray-900)' : 'black', opacity: showCoverDim ? (isTouch ? 0.2 : 0.4) : 0}} />
         </div>
     );
 };

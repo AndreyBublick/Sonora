@@ -180,7 +180,8 @@ html {
   overflow-x: clip;
 }
 
-html.overlay-page-scrollbar {
+html.overlay-page-scrollbar,
+html.overlay-page-scrollbar.custom-scroll {
   scrollbar-width: none;
 
   &::-webkit-scrollbar {

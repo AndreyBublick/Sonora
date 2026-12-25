@@ -18,7 +18,7 @@ export const JoinForm = () => {
             defaultRememberMe={true}
             isShowRemember={false}
             inputWrapperStyle={{
-                '--custom-outline-color': 'var(--gray-100)',
+                '--custom-outline-color': 'var(--gray-200)',
                 '--custom-outline-width': '2px',
             } as CSSProperties}
             inputStyle={{}}

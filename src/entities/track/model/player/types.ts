@@ -4,6 +4,7 @@ export type PlayableTrack = {
     artist?: string;
     cover?: string;
     src: string;
+    mimeType?: string;
     duration?: number;
     liked?: boolean;
     likesCount?: number;
@@ -12,6 +13,8 @@ export type PlayableTrack = {
 export type PlayerState = {
     currentTrack: PlayableTrack | null;
     queue: PlayableTrack[];
+    userQueue: PlayableTrack[];
+    activeContextId: string | null;
     isPlaying: boolean;
     isOpen: boolean;
     isLoading: boolean;
