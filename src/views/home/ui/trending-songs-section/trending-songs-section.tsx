@@ -6,7 +6,8 @@ import styles from "./trending-songs-section.module.scss";
 import {SectionTitle, UiButton} from "@/src/shared/ui";
 import {PlusIcon} from "@radix-ui/react-icons";
 import {formatTime, useMediaQuery} from "@/src/shared/lib";
-import {PlayableMedia, toPlayableTracks, useRegisterPlayableTracks} from "@/src/entities/track";
+import {PlayableMedia, usePlayableQueue} from "@/src/entities/track";
+import type {FlatTrack} from "@/src/entities/track";
 import {LikeButton} from "@/src/features/like";
 import {useTrendingSongsSection} from "./lib/use-trending-songs-section";
 
@@ -15,9 +16,10 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
     const isSmallMobile = useMediaQuery({maxWidth:429});
     const isMobile = useMediaQuery({maxWidth:991});
     const isTablet = useMediaQuery({maxWidth:1150});
-    const {isLoading, items, overElementId, onLeaveHandler, onEnterHandler} = useTrendingSongsSection()
+    const isAlbumHidden = useMediaQuery({maxWidth:700});
+    const {isLoading, items} = useTrendingSongsSection()
 
-    useRegisterPlayableTracks(toPlayableTracks(items));
+    const {play, hover} = usePlayableQueue(items);
 
     const title = <SectionTitle style={{/*...(isTablet ? {paddingTop:0, paddingBottom:0, lineHeight:0,} : {}),  marginLeft: isMobile ? '-45px' : isTablet ? '-50px' : 0*/}}>
         Trending
@@ -37,16 +39,16 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
 
             <DataTable
                 className={styles["trending-songs-table"]}
-                onRowLeave={onLeaveHandler}
-                onRowEnter={onEnterHandler}
+                onRowLeave={(track) => hover.leave(track.url)}
+                onRowEnter={(track) => hover.enter(track.url)}
                 items={items}
                 style={{
                     // minWidth: "860px",
                     borderCollapse: 'separate',
                     borderSpacing: '0 16px',
-                    marginBottom: -8,
+                    marginBottom: -10,
                 }}
-                thStyles={{ whiteSpace: "nowrap" }}
+                thStyles={{ whiteSpace: "nowrap", ...(isMobile ? {transform: "translateY(10px)"} : {}) }}
                 keyExtractor={track => track.id}
                 columns={[
                     {
@@ -72,9 +74,17 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                                 <div style={{ flexShrink: 0, width: isSmallMobile ? 45 : 58, height: isSmallMobile ? 45 : 58, borderRadius:5, transform: "scale(1.035)",}}
                                      className={`overflow-hidden position-relative`}>
 
-                                  <PlayableMedia isHovered={overElementId === track.id} size={35} cover={cover} src={src} backgroundColor={'var(--gray-500)'} className={''} style={{
-                                      borderRadius: 5,
-                                  }} />
+                                  <PlayableMedia
+                                      size={35}
+                                      cover={cover}
+                                      src={src}
+                                      onPlay={play}
+                                      backgroundColor={'var(--gray-500)'}
+                                      className={''}
+                                      style={{
+                                          borderRadius: 5,
+                                      }}
+                                  />
                                 </div>
 
                                 <div
@@ -112,27 +122,31 @@ export const TrendingSongsSection = ({}: TrendingSongsSectionProps) => {
                         }
 
                     },
-                   /* {
-                        header: "Release Date",
-                        className: "text-center",
-                        style:{padding:'0 68px', whiteSpace: "nowrap",},
-                        render: (track) => isTablet ? <></> :
-                            track.publishedAt
-                                ? new Date(track.publishedAt).toLocaleDateString("en-US", {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                })
-                                : "--"
-                    },
-                    {
-                        header: "Album",
-                        className: "text-center w-100",
-                        style:{paddingRight:44},
-                        render: (track) => isTablet ? <></> : (<div  style={{margin:'0 auto', overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth:'500px'}}>
-                            {track.originalName}
-                        </div>),
-                    },*/
+                    ...(isTablet ? [] : [
+                        {
+                            header: "Release Date",
+                            className: "text-center",
+                            style:{padding:'0 68px', whiteSpace: "nowrap",},
+                            render: (track: FlatTrack) =>
+                                track.publishedAt
+                                    ? new Date(track.publishedAt).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                    })
+                                    : "--"
+                        },
+                    ]),
+                    ...(isAlbumHidden ? [] : [
+                        {
+                            header: "Album",
+                            className: "text-center",
+                            style:{paddingRight:44, width: '40%'},
+                            render: (track: FlatTrack) => (<div  style={{margin:'0 auto', overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth:'500px'}}>
+                                {track.originalName}
+                            </div>),
+                        },
+                    ]),
 
 
                     {

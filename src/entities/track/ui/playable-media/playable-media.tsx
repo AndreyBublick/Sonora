@@ -1,34 +1,11 @@
 'use client';
 
-import {AudioPlayback, MediaElement} from "@/src/shared/ui/media-element";
-import {getPlaybackProgress} from "@/src/shared/lib/utils";
-import {PlayerStore, usePlayerStore} from "../../model/player";
+import {MediaElement} from "@/src/shared/ui/media-element";
+import {usePlayableMedia} from "../../model/playable-media";
 import {PlayableMediaProps} from "./playable-media.props";
 
-const getIsSameTrack = (state:PlayerStore, src: string)=> state.currentTrack?.src === src
-
-export const PlayableMedia = ({src, cover, size, ...mediaProps}: PlayableMediaProps) => {
-
-    const isCurrent = usePlayerStore((state) => getIsSameTrack(state, src));
-    const isPlaying = usePlayerStore((state) => state.isPlaying);
-    const isLoading = usePlayerStore((state) => state.isLoading);
-    const error = usePlayerStore((state) => state.error);
-    const currentTime = usePlayerStore((state) => (getIsSameTrack(state, src) ? state.currentTime : 0));
-    const duration = usePlayerStore((state) => (getIsSameTrack(state, src) ? state.duration : 0));
-    const playBySrc = usePlayerStore((state) => state.playBySrc);
-    const getCurrentTime = usePlayerStore((state) => state.getCurrentTime);
-
-    const {progress} = getPlaybackProgress(currentTime / duration, duration);
-
-    const playback: AudioPlayback = {
-        isPlaying: isCurrent && isPlaying,
-        isLoading: isCurrent && isLoading,
-        hasError: isCurrent && error,
-        progress,
-        duration,
-        getCurrentTime: isCurrent ? getCurrentTime : undefined,
-        onToggle: () => playBySrc(src),
-    };
+export const PlayableMedia = ({src, cover, size, onPlay, isHovered = false, ...mediaProps}: PlayableMediaProps) => {
+    const {playback, isHovered: isMediaHovered} = usePlayableMedia({src, onPlay, isHovered});
 
     return (
         <MediaElement
@@ -37,6 +14,7 @@ export const PlayableMedia = ({src, cover, size, ...mediaProps}: PlayableMediaPr
             cover={cover}
             sizePlayElement={size}
             playback={playback}
+            isHovered={isMediaHovered}
             {...mediaProps}
         />
     );

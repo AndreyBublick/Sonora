@@ -7,7 +7,7 @@ export type TrackCardProps =  {
     type:string
     src:string
     ratio?:string
-    trackId: string
+    onPlay?: (src: string) => void
     liked?: boolean
     likesCount?: number
     duration?: number

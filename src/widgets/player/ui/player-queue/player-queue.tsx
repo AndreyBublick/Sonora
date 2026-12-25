@@ -10,12 +10,14 @@ import styles from "./player-queue.module.scss";
 
 export const PlayerQueue = ({}: PlayerQueueProps) => {
     const queue = usePlayerStore((state) => state.queue);
+    const userQueue = usePlayerStore((state) => state.userQueue);
     const currentTrack = usePlayerStore((state) => state.currentTrack);
     const isPlaying = usePlayerStore((state) => state.isPlaying);
     const isQueueOpen = usePlayerStore((state) => state.isQueueOpen);
     const toggle = usePlayerStore((state) => state.toggle);
     const removeFromQueue = usePlayerStore((state) => state.removeFromQueue);
     const toggleQueue = usePlayerStore((state) => state.toggleQueue);
+    const orderedQueue = [...queue, ...userQueue];
 
     return (
         <Dialog.Root open={isQueueOpen} onOpenChange={(next) => !next && toggleQueue()}>
@@ -40,11 +42,11 @@ export const PlayerQueue = ({}: PlayerQueueProps) => {
                         </Dialog.Close>
                     </header>
 
-                    {queue.length === 0 ? (
+                    {orderedQueue.length === 0 ? (
                         <p className={styles.empty}>Queue is empty</p>
                     ) : (
                         <ul className={styles.list}>
-                            {queue.map((track, index) => {
+                            {orderedQueue.map((track, index) => {
                                 const isCurrent = currentTrack?.id === track.id;
 
                                 return (
@@ -52,7 +54,7 @@ export const PlayerQueue = ({}: PlayerQueueProps) => {
                                         <button
                                             type="button"
                                             className={styles.track}
-                                            onClick={() => toggle(track, queue)}
+                                            onClick={() => toggle(track, orderedQueue)}
                                         >
                                             <PlayerCover
                                                 src={track.cover}

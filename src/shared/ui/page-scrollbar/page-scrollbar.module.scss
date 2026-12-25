@@ -32,3 +32,28 @@
 :global(body[data-scroll-locked]) .scrollbar {
     display: none;
 }
+
+@media (any-pointer: coarse), (pointer: coarse), (hover: none), (max-width: 991px) {
+    .scrollbar {
+        width: 6px;
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-width: 1px;
+        }
+    }
+}
+
+@media (any-pointer: coarse), (pointer: coarse), (hover: none) {
+    .scrollbar {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    .scrollbar.isScrolling {
+        opacity: 1;
+    }
+}
